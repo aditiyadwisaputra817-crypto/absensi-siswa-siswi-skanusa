@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistem Presensi Digital - SMK NU 1 Kedungpring</title>
-  <!-- Library Supabase, QR Scanner, dan QR Generator -->
+  <!-- Library Supabase, QR Scanner Kamera, dan QR Generator -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -14,6 +14,7 @@
       --primary-dark: #115e59;
       --blue: #0284c7;
       --danger: #dc2626;
+      --warn: #d97706;
       --bg: #f1f5f9;
       --text: #1e293b;
     }
@@ -23,7 +24,7 @@
 
     /* Header Jam WIB */
     .header-wib {
-      max-width: 1050px; margin: 0 auto 14px auto;
+      max-width: 1100px; margin: 0 auto 14px auto;
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff; padding: 16px 22px; border-radius: 14px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
@@ -37,7 +38,7 @@
 
     /* Navigasi Tab Utama */
     .nav-tabs {
-      max-width: 1050px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
+      max-width: 1100px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
       background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
     .tab-btn {
@@ -48,7 +49,7 @@
     .tab-btn.active { background: var(--primary); color: #fff; }
 
     /* Container Umum */
-    .section { display: none; max-width: 1050px; margin: 0 auto; }
+    .section { display: none; max-width: 1100px; margin: 0 auto; }
     .section.active { display: block; }
     .panel-box {
       background: #fff; padding: 22px; border-radius: 14px;
@@ -61,7 +62,7 @@
       padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
     }
     .btn {
-      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
+      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
       border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.15s;
     }
     .btn:hover { background: var(--primary-dark); }
@@ -81,10 +82,24 @@
     .mode-btn.active-masuk { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15,118,110,0.25); }
     .mode-btn.active-pulang { background: var(--blue); color: #fff; box-shadow: 0 2px 6px rgba(2,132,199,0.25); }
 
-    /* TAB 1: SCAN PRESENSI */
-    .scan-wrapper { max-width: 480px; margin: 0 auto; }
+    /* TAB 1: SCAN PRESENSI (MESIN SCANNER + KAMERA HP) */
+    .scan-wrapper { max-width: 520px; margin: 0 auto; }
+    .scanner-hw-box {
+      background: #f0fdfa; border: 2px solid #99f6e4; border-radius: 12px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .scanner-hw-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px;
+    }
+    .pulse-dot {
+      display: inline-block; width: 9px; height: 9px; background: #16a34a; border-radius: 50%; margin-right: 6px;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+    }
+    .manual-box { display: flex; gap: 8px; }
+    .manual-box input { flex: 1; border: 1.5px solid var(--primary); font-weight: 600; }
+
     #reader {
-      width: 100%; min-height: 260px; background: #0f172a; border-radius: 12px;
+      width: 100%; min-height: 240px; background: #0f172a; border-radius: 12px;
       overflow: hidden; display: flex; align-items: center; justify-content: center;
       color: #94a3b8; text-align: center; padding: 16px; font-size: 14px;
     }
@@ -98,15 +113,22 @@
     .warning { background: #fef9c3; color: #854d0e; display: block; }
     .error { background: #fee2e2; color: #991b1b; display: block; }
 
-    .manual-box { display: flex; gap: 8px; }
-    .manual-box input { flex: 1; }
-    .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .log-list { margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .log-item {
       display: flex; justify-content: space-between; align-items: center;
       padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; gap: 8px;
     }
 
-    /* TAB 2: REKAP KEHADIRAN */
+    /* TAB 2: REKAP KEHADIRAN MULTI-PERIODE */
+    .period-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;
+    }
+    .period-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #475569;
+    }
+    .period-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
     .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .stat-card {
       background: #fff; padding: 16px 20px; border-radius: 12px;
@@ -114,18 +136,29 @@
     }
     .stat-card.warn { border-left-color: #eab308; }
     .stat-card.blue { border-left-color: var(--blue); }
-    .stat-card.mute { border-left-color: #94a3b8; }
+    .stat-card.danger { border-left-color: var(--danger); }
     .stat-label { font-size: 11.5px; color: #64748b; font-weight: 700; }
     .stat-val { font-size: 25px; font-weight: 700; color: #0f172a; margin-top: 4px; }
 
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
     th { background: #f8fafc; color: #475569; font-weight: 600; }
-    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
     .badge-hadir { background: #dcfce7; color: #166534; }
     .badge-terlambat { background: #fef9c3; color: #854d0e; }
-    .badge-belum { background: #f1f5f9; color: #64748b; }
+    .badge-belum { background: #fee2e2; color: #991b1b; }
+
+    /* Box Khusus Daftar Siswa Tidak Masuk Harian */
+    .absent-box {
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px; margin-top: 20px;
+    }
+    .absent-box h4 { color: #991b1b; margin-bottom: 10px; font-size: 15px; }
+    .absent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .absent-chip {
+      background: #fff; border: 1px solid #fca5a5; color: #7f1d1d; padding: 6px 10px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 500;
+    }
 
     /* TAB 3: CETAK KARTU & QR */
     .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
@@ -184,7 +217,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 1: SCAN PRESENSI (MASUK & PULANG)                     -->
+  <!-- TAB 1: SCAN PRESENSI (MESIN SCANNER QR + KAMERA HP)       -->
   <!-- ========================================================= -->
   <div id="tab-scan" class="section active">
     <div class="panel-box scan-wrapper">
@@ -196,19 +229,27 @@
         <button type="button" class="mode-btn" id="btnModePulang" onclick="setModeScan('PULANG')">Absen Pulang</button>
       </div>
 
-      <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk mulai memindai</div>
-
-      <div class="cam-controls">
-        <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
-        <button class="btn btn-secondary" id="btnSwitch" onclick="gantiArahKamera()" style="display:none;">Ganti Kamera</button>
-        <button class="btn btn-danger" id="btnStop" onclick="hentikanKamera()" style="display:none; padding:11px 16px; font-size:14px;">Matikan</button>
+      <!-- 1. Jalur Mesin Scanner QR (USB/Bluetooth) & Ketik Manual -->
+      <div class="scanner-hw-box">
+        <div class="scanner-hw-header">
+          <span><span class="pulse-dot"></span><strong>Mesin Scanner QR Siap</strong> (USB / Bluetooth)</span>
+          <span style="color:#0f766e; font-size:11.5px;">Auto-Enter</span>
+        </div>
+        <div class="manual-box">
+          <input type="text" id="inputNis" placeholder="Tempelkan kartu ke mesin scanner / ketik NIS..." autocomplete="off" onkeypress="if(event.key==='Enter') prosesPresensi(this.value)">
+          <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+        </div>
       </div>
 
       <div id="statusBox" class="status-box"></div>
 
-      <div class="manual-box">
-        <input type="text" id="inputNis" placeholder="Atau ketik NIS manual..." onkeypress="if(event.key==='Enter') prosesPresensi(this.value)">
-        <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+      <!-- 2. Jalur Kamera HP / Laptop (Tetap Dipertahankan) -->
+      <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk memindai lewat kamera HP/Laptop</div>
+
+      <div class="cam-controls">
+        <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
+        <button class="btn btn-secondary" id="btnSwitch" onclick="gantiArahKamera()" style="display:none;">Ganti Kamera</button>
+        <button class="btn btn-danger" id="btnStop" onclick="hentikanKamera()" style="display:none; padding:10px 16px; font-size:14px;">Matikan</button>
       </div>
 
       <div class="log-list">
@@ -219,62 +260,81 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 2: REKAP KEHADIRAN                                    -->
+  <!-- TAB 2: REKAP KEHADIRAN (HARIAN, MINGGUAN, BULANAN, SEMESTER) -->
   <!-- ========================================================= -->
   <div id="tab-rekap" class="section">
-    <div class="summary-cards">
-      <div class="stat-card">
-        <div class="stat-label">HADIR TEPAT WAKTU</div>
-        <div class="stat-val" id="statHadir">0</div>
+    <!-- Pilihan Periode Rekap -->
+    <div class="panel-box" style="padding-bottom: 14px;">
+      <div class="period-tabs">
+        <button class="period-btn active" onclick="setPeriodeRekap('HARIAN', this)">Rekap Harian</button>
+        <button class="period-btn" onclick="setPeriodeRekap('MINGGUAN', this)">Rekap Mingguan</button>
+        <button class="period-btn" onclick="setPeriodeRekap('BULANAN', this)">Rekap Bulanan</button>
+        <button class="period-btn" onclick="setPeriodeRekap('SEMESTER', this)">Rekap Satu Semester</button>
       </div>
-      <div class="stat-card warn">
-        <div class="stat-label">TERLAMBAT (>07:00)</div>
-        <div class="stat-val" id="statTerlambat">0</div>
-      </div>
-      <div class="stat-card blue">
-        <div class="stat-label">SUDAH PULANG</div>
-        <div class="stat-val" id="statPulang">0</div>
-      </div>
-      <div class="stat-card mute">
-        <div class="stat-label">BELUM ABSEN</div>
-        <div class="stat-val" id="statBelum">0</div>
-      </div>
-    </div>
 
-    <div class="panel-box">
-      <div class="toolbar">
+      <!-- Kontrol Filter Dinamis Sesuai Periode -->
+      <div class="toolbar" style="margin-bottom: 0;">
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <input type="date" id="rekapTanggal" onchange="muatRekapLengkap()">
+          <!-- Input Harian -->
+          <input type="date" id="filterHarian" onchange="muatRekapSesuaiPeriode()">
+          <!-- Input Mingguan -->
+          <input type="week" id="filterMingguan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
+          <!-- Input Bulanan -->
+          <input type="month" id="filterBulanan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
+          <!-- Input Semester -->
+          <select id="filterSemester" style="display:none;" onchange="muatRekapSesuaiPeriode()"></select>
+
           <select id="rekapKelas" onchange="renderTabelRekap()">
             <option value="SEMUA">Semua Kelas</option>
           </select>
+
           <select id="rekapStatus" onchange="renderTabelRekap()">
             <option value="SEMUA">Semua Status</option>
-            <option value="Hadir">Hadir</option>
+            <option value="Hadir">Hadir Tepat Waktu</option>
             <option value="Terlambat">Terlambat</option>
-            <option value="Belum Absen">Belum Absen</option>
+            <option value="Tidak Masuk">Tidak Masuk</option>
           </select>
         </div>
         <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
       </div>
+      <div id="infoRentangTanggal" style="font-size:12.5px; color:#64748b; margin-top:10px;"></div>
+    </div>
 
+    <!-- Kartu Ringkasan Statistik -->
+    <div class="summary-cards">
+      <div class="stat-card">
+        <div class="stat-label" id="lblStat1">HADIR TEPAT WAKTU</div>
+        <div class="stat-val" id="statVal1">0</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label" id="lblStat2">TERLAMBAT (>07:00)</div>
+        <div class="stat-val" id="statVal2">0</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label" id="lblStat3">SUDAH PULANG</div>
+        <div class="stat-val" id="statVal3">0</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label" id="lblStat4">TIDAK MASUK</div>
+        <div class="stat-val" id="statVal4">0</div>
+      </div>
+    </div>
+
+    <!-- Tabel Utama Rekap -->
+    <div class="panel-box">
       <div style="overflow-x:auto;">
         <table>
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>NIS</th>
-              <th>Nama Siswa</th>
-              <th>Kelas</th>
-              <th>Jam Masuk</th>
-              <th>Jam Pulang</th>
-              <th>Status</th>
-            </tr>
-          </thead>
+          <thead id="tabelRekapHead"></thead>
           <tbody id="tabelRekapBody">
             <tr><td colspan="7">Memuat data rekap...</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Daftar Khusus Siswa Yang Tidak Masuk (Tampil Pada Rekap Harian) -->
+      <div id="panelTidakMasukHarian" class="absent-box" style="display:none;">
+        <h4 id="judulTidakMasuk">Daftar Siswa Tidak Masuk / Belum Absen Hari Ini (0 Siswa)</h4>
+        <div id="listChipTidakMasuk" class="absent-chips"></div>
       </div>
     </div>
   </div>
@@ -413,12 +473,14 @@
     // Batas jam masuk sekolah: 07:00:00 WIB
     const BATAS_JAM_MASUK = '07:00:00';
 
+    let tabAktif = 'scan';
     let modeScan = 'MASUK'; // 'MASUK' atau 'PULANG'
+    let periodeRekap = 'HARIAN'; // 'HARIAN', 'MINGGUAN', 'BULANAN', 'SEMESTER'
     let html5QrCode = null;
     let arahKameraSaatIni = 'environment';
     let sedangMemproses = false;
     let semuaSiswa = [];
-    let gabunganRekap = [];
+    let dataRekapTerolah = [];
 
     // =========================================================================
     // 1. SINKRONISASI JAM WIB (Asia/Jakarta)
@@ -441,9 +503,35 @@
     setInterval(perbaruiJamHeader, 1000);
     perbaruiJamHeader();
 
-    document.getElementById('rekapTanggal').value = dapatkanWaktuWIB().tanggalISO;
+    // Inisialisasi Nilai Default Filter Periode (Harian, Mingguan, Bulanan, Semester)
+    function initFilterPeriode() {
+      const wib = dapatkanWaktuWIB();
+      const [tahun, bulan] = wib.tanggalISO.split('-');
 
-    // Otomatis pilih mode ABSEN PULANG jika dibuka di atas jam 12:00 siang WIB
+      document.getElementById('filterHarian').value = wib.tanggalISO;
+      document.getElementById('filterBulanan').value = `${tahun}-${bulan}`;
+
+      // Hitung ISO Week saat ini untuk input type="week"
+      const dt = new Date(wib.tanggalISO + 'T00:00:00');
+      dt.setHours(0, 0, 0, 0);
+      dt.setDate(dt.getDate() + 3 - (dt.getDay() + 6) % 7);
+      const week1 = new Date(dt.getFullYear(), 0, 4);
+      const weekNum = 1 + Math.round(((dt - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+      document.getElementById('filterMingguan').value = `${dt.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
+
+      // Opsi Semester (Ganjil: Jul-Des, Genap: Jan-Jun)
+      const thn = parseInt(tahun);
+      const selSem = document.getElementById('filterSemester');
+      const isGanjil = parseInt(bulan) >= 7;
+      selSem.innerHTML = `
+        <option value="${thn}-GANJIL" ${isGanjil ? 'selected' : ''}>Semester Ganjil ${thn}/${thn + 1} (Jul - Des ${thn})</option>
+        <option value="${thn}-GENAP" ${!isGanjil ? 'selected' : ''}>Semester Genap ${thn - 1}/${thn} (Jan - Jun ${thn})</option>
+        <option value="${thn - 1}-GANJIL">Semester Ganjil ${thn - 1}/${thn} (Jul - Des ${thn - 1})</option>
+      `;
+    }
+    initFilterPeriode();
+
+    // Otomatis mode PULANG jika dibuka di atas jam 12:00 siang WIB
     if (dapatkanWaktuWIB().jam24 >= '12:00:00') {
       setModeScan('PULANG');
     }
@@ -466,6 +554,7 @@
         judul.style.color = '#0284c7';
       }
       document.getElementById('statusBox').style.display = 'none';
+      document.getElementById('inputNis').focus();
     }
 
     function bunyiBeep() {
@@ -481,9 +570,41 @@
     }
 
     // =========================================================================
-    // 2. NAVIGASI TAB
+    // 2. LISTENER MESIN SCANNER QR FISIK (USB / BLUETOOTH HID)
+    // =========================================================================
+    let bufferScanner = '';
+    let waktuKetikTerakhir = 0;
+
+    document.addEventListener('keydown', (e) => {
+      if (tabAktif !== 'scan') return;
+      const aktifEl = document.activeElement;
+      // Jika user sedang mengetik di inputNis, biarkan handler inputNis bekerja normal
+      if (aktifEl && aktifEl.id === 'inputNis') return;
+      if (aktifEl && (aktifEl.tagName === 'INPUT' || aktifEl.tagName === 'SELECT')) return;
+
+      const sekarang = Date.now();
+      // Mesin scanner mengetik sangat cepat (< 60ms per karakter)
+      if (sekarang - waktuKetikTerakhir > 80) {
+        bufferScanner = '';
+      }
+      waktuKetikTerakhir = sekarang;
+
+      if (e.key === 'Enter' && bufferScanner.length >= 3) {
+        e.preventDefault();
+        const hasilScan = bufferScanner;
+        bufferScanner = '';
+        document.getElementById('inputNis').value = hasilScan;
+        prosesPresensi(hasilScan);
+      } else if (e.key.length === 1) {
+        bufferScanner += e.key;
+      }
+    });
+
+    // =========================================================================
+    // 3. NAVIGASI TAB
     // =========================================================================
     async function bukaTab(namaTab, tombol) {
+      tabAktif = namaTab;
       document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
 
@@ -492,7 +613,8 @@
 
       if (semuaSiswa.length === 0) await muatDataMasterSiswa();
 
-      if (namaTab === 'rekap') muatRekapLengkap();
+      if (namaTab === 'scan') document.getElementById('inputNis').focus();
+      if (namaTab === 'rekap') muatRekapSesuaiPeriode();
       if (namaTab === 'kartu') renderKartu();
       if (namaTab === 'admin') cekSesiAdmin();
     }
@@ -510,7 +632,7 @@
     }
 
     // =========================================================================
-    // 3. KAMERA SCANNER QR & PROSES PRESENSI (MASUK / PULANG)
+    // 4. KAMERA SCANNER QR (HP & LAPTOP) & PENCATATAN PRESENSI
     // =========================================================================
     async function mulaiKamera() {
       const btnStart = document.getElementById('btnStart');
@@ -578,7 +700,6 @@
 
       tampilkanStatus('Memeriksa data siswa...', 'warning');
       try {
-        // 1. Validasi siswa berdasarkan NIS
         const { data: siswa, error: errSiswa } = await db
           .from('siswa')
           .select('id, nama, kelas')
@@ -587,12 +708,12 @@
 
         if (errSiswa || !siswa) {
           tampilkanStatus(`NIS "${kodeScan}" tidak ditemukan di database!`, 'error');
+          document.getElementById('inputNis').value = '';
           return;
         }
 
         const wib = dapatkanWaktuWIB();
 
-        // 2. LOGIKA MODE ABSEN MASUK
         if (modeScan === 'MASUK') {
           const statusKehadiran = wib.jam24 > BATAS_JAM_MASUK ? 'Terlambat' : 'Hadir';
 
@@ -614,13 +735,9 @@
           } else {
             bunyiBeep();
             tampilkanStatus(`MASUK: ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB.`, 'success');
-            document.getElementById('inputNis').value = '';
             muatLogHariIni();
           }
-
-        // 3. LOGIKA MODE ABSEN PULANG
         } else {
-          // Cek apakah siswa sudah absen masuk hari ini
           const { data: catatanHariIni } = await db
             .from('presensi')
             .select('id, waktu_masuk, waktu_pulang')
@@ -648,12 +765,13 @@
           } else {
             bunyiBeep();
             tampilkanStatus(`PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`, 'info-pulang');
-            document.getElementById('inputNis').value = '';
             muatLogHariIni();
           }
         }
       } finally {
-        setTimeout(() => { sedangMemproses = false; }, 2200);
+        document.getElementById('inputNis').value = '';
+        document.getElementById('inputNis').focus();
+        setTimeout(() => { sedangMemproses = false; }, 1800);
       }
     }
 
@@ -692,31 +810,123 @@
     }
 
     // =========================================================================
-    // 4. REKAP KEHADIRAN & EXPORT CSV
+    // 5. REKAP MULTI-PERIODE (HARIAN, MINGGUAN, BULANAN, SEMESTER)
     // =========================================================================
-    async function muatRekapLengkap() {
+    function setPeriodeRekap(periode, tombol) {
+      periodeRekap = periode;
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+      tombol.classList.add('active');
+
+      document.getElementById('filterHarian').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+      document.getElementById('filterMingguan').style.display = periode === 'MINGGUAN' ? 'inline-block' : 'none';
+      document.getElementById('filterBulanan').style.display = periode === 'BULANAN' ? 'inline-block' : 'none';
+      document.getElementById('filterSemester').style.display = periode === 'SEMESTER' ? 'inline-block' : 'none';
+
+      // Filter dropdown status hanya relevan pada mode HARIAN
+      document.getElementById('rekapStatus').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+
+      muatRekapSesuaiPeriode();
+    }
+
+    function hitungRentangTanggal() {
+      if (periodeRekap === 'HARIAN') {
+        const tgl = document.getElementById('filterHarian').value;
+        return { mulai: tgl, akhir: tgl, label: `Tanggal: ${tgl}` };
+      }
+
+      if (periodeRekap === 'MINGGUAN') {
+        const val = document.getElementById('filterMingguan').value; // Format: 2026-W49
+        const [thnStr, wkStr] = val.split('-W');
+        const thn = parseInt(thnStr);
+        const wk = parseInt(wkStr);
+        const jan4 = new Date(Date.UTC(thn, 0, 4));
+        const dayOfWeek = jan4.getUTCDay() || 7;
+        const seninMinggu1 = new Date(jan4);
+        seninMinggu1.setUTCDate(jan4.getUTCDate() - dayOfWeek + 1);
+
+        const seninTarget = new Date(seninMinggu1);
+        seninTarget.setUTCDate(seninMinggu1.getUTCDate() + (wk - 1) * 7);
+        const sabtuTarget = new Date(seninTarget);
+        sabtuTarget.setUTCDate(seninTarget.getUTCDate() + 5);
+
+        const mulai = seninTarget.toISOString().split('T')[0];
+        const akhir = sabtuTarget.toISOString().split('T')[0];
+        return { mulai, akhir, label: `Minggu ke-${wk} Tahun ${thn} (${mulai} s/d ${akhir})` };
+      }
+
+      if (periodeRekap === 'BULANAN') {
+        const val = document.getElementById('filterBulanan').value; // Format: 2026-11
+        const [thn, bln] = val.split('-');
+        const hariTerakhir = new Date(parseInt(thn), parseInt(bln), 0).getDate();
+        const mulai = `${thn}-${bln}-01`;
+        const akhir = `${thn}-${bln}-${String(hariTerakhir).padStart(2, '0')}`;
+        return { mulai, akhir, label: `Bulan ${bln}/${thn} (${mulai} s/d ${akhir})` };
+      }
+
+      if (periodeRekap === 'SEMESTER') {
+        const val = document.getElementById('filterSemester').value; // Format: 2026-GANJIL / 2026-GENAP
+        const [thn, tipe] = val.split('-');
+        if (tipe === 'GANJIL') {
+          return { mulai: `${thn}-07-01`, akhir: `${thn}-12-31`, label: `Semester Ganjil (${thn}-07-01 s/d ${thn}-12-31)` };
+        } else {
+          return { mulai: `${thn}-01-01`, akhir: `${thn}-06-30`, label: `Semester Genap (${thn}-01-01 s/d ${thn}-06-30)` };
+        }
+      }
+    }
+
+    async function muatRekapSesuaiPeriode() {
       if (semuaSiswa.length === 0) await muatDataMasterSiswa();
-      const tanggalDipilih = document.getElementById('rekapTanggal').value;
+      const rentang = hitungRentangTanggal();
+      document.getElementById('infoRentangTanggal').textContent = `Periode Aktif: ${rentang.label}`;
 
-      const { data: dataPresensi } = await db
+      const { data: logs } = await db
         .from('presensi')
-        .select('id, siswa_id, waktu_masuk, waktu_pulang, status')
-        .eq('tanggal', tanggalDipilih);
+        .select('siswa_id, tanggal, waktu_masuk, waktu_pulang, status')
+        .gte('tanggal', rentang.mulai)
+        .lte('tanggal', rentang.akhir);
 
-      const mapPresensi = new Map();
-      (dataPresensi || []).forEach(p => mapPresensi.set(p.siswa_id, p));
+      const daftarLog = logs || [];
 
-      gabunganRekap = semuaSiswa.map(s => {
-        const log = mapPresensi.get(s.id);
-        return {
-          nis: s.nis,
-          nama: s.nama,
-          kelas: s.kelas,
-          masuk: log ? log.waktu_masuk.slice(0, 5) + ' WIB' : '-',
-          pulang: (log && log.waktu_pulang) ? log.waktu_pulang.slice(0, 5) + ' WIB' : '-',
-          status: log ? log.status : 'Belum Absen'
-        };
-      });
+      if (periodeRekap === 'HARIAN') {
+        const mapLog = new Map();
+        daftarLog.forEach(l => mapLog.set(l.siswa_id, l));
+
+        dataRekapTerolah = semuaSiswa.map(s => {
+          const l = mapLog.get(s.id);
+          return {
+            nis: s.nis,
+            nama: s.nama,
+            kelas: s.kelas,
+            masuk: l ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+            pulang: (l && l.waktu_pulang) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-',
+            status: l ? l.status : 'Tidak Masuk'
+          };
+        });
+      } else {
+        // Hitung jumlah hari efektif sekolah yang tercatat presensi pada rentang periode tersebut
+        const hariEfektifSet = new Set(daftarLog.map(l => l.tanggal));
+        const totalHariEfektif = hariEfektifSet.size;
+
+        dataRekapTerolah = semuaSiswa.map(s => {
+          const logSiswa = daftarLog.filter(l => l.siswa_id === s.id);
+          const jmlHadirTepat = logSiswa.filter(l => l.status === 'Hadir').length;
+          const jmlTerlambat = logSiswa.filter(l => l.status === 'Terlambat').length;
+          const totalMasuk = logSiswa.length;
+          const jmlTidakMasuk = Math.max(0, totalHariEfektif - totalMasuk);
+          const persen = totalHariEfektif > 0 ? Math.round((totalMasuk / totalHariEfektif) * 100) : 0;
+
+          return {
+            nis: s.nis,
+            nama: s.nama,
+            kelas: s.kelas,
+            hariEfektif: totalHariEfektif,
+            hadirTepat: jmlHadirTepat,
+            terlambat: jmlTerlambat,
+            tidakMasuk: jmlTidakMasuk,
+            persentase: persen
+          };
+        });
+      }
 
       renderTabelRekap();
     }
@@ -724,68 +934,150 @@
     function renderTabelRekap() {
       const filterKelas = document.getElementById('rekapKelas').value;
       const filterStatus = document.getElementById('rekapStatus').value;
-
-      const perKelas = gabunganRekap.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
-      document.getElementById('statHadir').textContent = perKelas.filter(r => r.status === 'Hadir').length;
-      document.getElementById('statTerlambat').textContent = perKelas.filter(r => r.status === 'Terlambat').length;
-      document.getElementById('statPulang').textContent = perKelas.filter(r => r.pulang !== '-').length;
-      document.getElementById('statBelum').textContent = perKelas.filter(r => r.status === 'Belum Absen').length;
-
-      const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+      const thead = document.getElementById('tabelRekapHead');
       const tbody = document.getElementById('tabelRekapBody');
+      const panelTidakMasuk = document.getElementById('panelTidakMasukHarian');
 
-      if (hasil.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
-        return;
-      }
+      const perKelas = dataRekapTerolah.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
 
-      tbody.innerHTML = hasil.map((r, i) => {
-        let badgeClass = 'badge-belum';
-        if (r.status === 'Hadir') badgeClass = 'badge-hadir';
-        if (r.status === 'Terlambat') badgeClass = 'badge-terlambat';
+      if (periodeRekap === 'HARIAN') {
+        // Update 4 Kartu Statistik Harian
+        const listHadir = perKelas.filter(r => r.status === 'Hadir');
+        const listTerlambat = perKelas.filter(r => r.status === 'Terlambat');
+        const listPulang = perKelas.filter(r => r.pulang !== '-');
+        const listTidakMasuk = perKelas.filter(r => r.status === 'Tidak Masuk');
 
-        return `
+        document.getElementById('lblStat1').textContent = 'HADIR TEPAT WAKTU';
+        document.getElementById('statVal1').textContent = listHadir.length;
+        document.getElementById('lblStat2').textContent = 'TERLAMBAT (>07:00)';
+        document.getElementById('statVal2').textContent = listTerlambat.length;
+        document.getElementById('lblStat3').textContent = 'SUDAH PULANG';
+        document.getElementById('statVal3').textContent = listPulang.length;
+        document.getElementById('lblStat4').textContent = 'TIDAK MASUK';
+        document.getElementById('statVal4').textContent = listTidakMasuk.length;
+
+        // Tampilkan Box Khusus Daftar Siswa Tidak Masuk Hari Ini
+        panelTidakMasuk.style.display = 'block';
+        document.getElementById('judulTidakMasuk').textContent =
+          `Daftar Siswa Tidak Masuk / Belum Absen (${listTidakMasuk.length} Siswa)`;
+        const chipContainer = document.getElementById('listChipTidakMasuk');
+        if (listTidakMasuk.length === 0) {
+          chipContainer.innerHTML = '<span style="color:#166534; font-size:13px; font-weight:600;">Semua siswa hadir hari ini!</span>';
+        } else {
+          chipContainer.innerHTML = listTidakMasuk.map(s =>
+            `<div class="absent-chip"><strong>${s.nama}</strong> (${s.kelas})</div>`
+          ).join('');
+        }
+
+        // Render Tabel Harian
+        thead.innerHTML = `
+          <tr>
+            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
+          </tr>
+        `;
+
+        const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+        if (hasil.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = hasil.map((r, i) => {
+          let badgeClass = 'badge-belum';
+          if (r.status === 'Hadir') badgeClass = 'badge-hadir';
+          if (r.status === 'Terlambat') badgeClass = 'badge-terlambat';
+
+          return `
+            <tr>
+              <td>${i + 1}</td>
+              <td style="font-family:monospace;">${r.nis}</td>
+              <td><strong>${r.nama}</strong></td>
+              <td>${r.kelas}</td>
+              <td>${r.masuk}</td>
+              <td>${r.pulang}</td>
+              <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+      } else {
+        // Mode MINGGUAN, BULANAN, atau SEMESTER
+        panelTidakMasuk.style.display = 'none';
+
+        const totalHadir = perKelas.reduce((acc, r) => acc + r.hadirTepat, 0);
+        const totalTerlambat = perKelas.reduce((acc, r) => acc + r.terlambat, 0);
+        const totalAlpa = perKelas.reduce((acc, r) => acc + r.tidakMasuk, 0);
+        const hariEfektif = perKelas.length > 0 ? perKelas[0].hariEfektif : 0;
+
+        document.getElementById('lblStat1').textContent = 'TOTAL HADIR (HARI)';
+        document.getElementById('statVal1').textContent = totalHadir;
+        document.getElementById('lblStat2').textContent = 'TOTAL TERLAMBAT';
+        document.getElementById('statVal2').textContent = totalTerlambat;
+        document.getElementById('lblStat3').textContent = 'HARI EFEKTIF AKTIF';
+        document.getElementById('statVal3').textContent = hariEfektif;
+        document.getElementById('lblStat4').textContent = 'TOTAL TIDAK MASUK';
+        document.getElementById('statVal4').textContent = totalAlpa;
+
+        thead.innerHTML = `
+          <tr>
+            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
+            <th>Hadir Tepat</th><th>Terlambat</th><th>Tidak Masuk</th><th>Kehadiran (%)</th>
+          </tr>
+        `;
+
+        if (perKelas.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada data siswa pada kelas ini.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = perKelas.map((r, i) => `
           <tr>
             <td>${i + 1}</td>
             <td style="font-family:monospace;">${r.nis}</td>
             <td><strong>${r.nama}</strong></td>
             <td>${r.kelas}</td>
-            <td>${r.masuk}</td>
-            <td>${r.pulang}</td>
-            <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            <td><span class="badge badge-hadir">${r.hadirTepat} hari</span></td>
+            <td><span class="badge badge-terlambat">${r.terlambat} hari</span></td>
+            <td><span class="badge badge-belum">${r.tidakMasuk} hari</span></td>
+            <td><strong>${r.persentase}%</strong></td>
           </tr>
-        `;
-      }).join('');
+        `).join('');
+      }
     }
 
     function unduhRekapCSV() {
-      const tanggal = document.getElementById('rekapTanggal').value;
       const filterKelas = document.getElementById('rekapKelas').value;
-      const filterStatus = document.getElementById('rekapStatus').value;
+      const rentang = hitungRentangTanggal();
+      const perKelas = dataRekapTerolah.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
 
-      const hasil = gabunganRekap.filter(r =>
-        (filterKelas === 'SEMUA' || r.kelas === filterKelas) &&
-        (filterStatus === 'SEMUA' || r.status === filterStatus)
-      );
+      if (perKelas.length === 0) return alert('Tidak ada data untuk diunduh.');
 
-      if (hasil.length === 0) return alert('Tidak ada data untuk diunduh.');
+      let csvRows = [];
+      if (periodeRekap === 'HARIAN') {
+        const filterStatus = document.getElementById('rekapStatus').value;
+        const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+        csvRows.push('No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Jam Pulang (WIB),Status');
+        hasil.forEach((r, i) => {
+          csvRows.push(`${i + 1},"${rentang.mulai}","${r.nis}","${r.nama}","${r.kelas}","${r.masuk}","${r.pulang}","${r.status}"`);
+        });
+      } else {
+        csvRows.push('No,Periode,NIS,Nama Siswa,Kelas,Hari Efektif,Hadir Tepat Waktu,Terlambat,Tidak Masuk,Persentase Kehadiran');
+        perKelas.forEach((r, i) => {
+          csvRows.push(`${i + 1},"${rentang.label}","${r.nis}","${r.nama}","${r.kelas}",${r.hariEfektif},${r.hadirTepat},${r.terlambat},${r.tidakMasuk},"${r.persentase}%"`);
+        });
+      }
 
-      const header = ['No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Jam Pulang (WIB),Status'];
-      const rows = hasil.map((r, i) =>
-        `${i + 1},"${tanggal}","${r.nis}","${r.nama}","${r.kelas}","${r.masuk}","${r.pulang}","${r.status}"`
-      );
-
-      const csvContent = "data:text/csv;charset=utf-8," + [header, ...rows].join("\n");
+      const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
       const link = document.createElement("a");
       link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", `Rekap_Presensi_${tanggal}_${filterKelas}.csv`);
+      link.setAttribute("download", `Rekap_${periodeRekap}_${filterKelas}_${rentang.mulai}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     }
 
     // =========================================================================
-    // 5. GENERATOR KARTU & QR SISWA
+    // 6. GENERATOR KARTU & QR SISWA
     // =========================================================================
     function renderKartu() {
       const kelas = document.getElementById('filterKelas').value;
@@ -829,7 +1121,7 @@
     }
 
     // =========================================================================
-    // 6. ADMIN PANEL (AUTENTIKASI & KELOLA DATA)
+    // 7. ADMIN PANEL (AUTENTIKASI & KELOLA DATA)
     // =========================================================================
     async function cekSesiAdmin() {
       const { data: { session } } = await db.auth.getSession();
@@ -980,6 +1272,7 @@
 
     // Inisialisasi Awal
     muatLogHariIni();
+    document.getElementById('inputNis').focus();
   </script>
 </body>
 </html>

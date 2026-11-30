@@ -917,6 +917,7 @@
        APPLICATION LOGIC & SERVICE WORKER REGISTRATION
        ========================================================= -->
   <script>
+    const NL = String.fromCharCode(10);
     const STORAGE_KEY_STUDENTS = 'smknu1_students_v1';
     const STORAGE_KEY_ATTENDANCE = 'smknu1_attendance_v1';
     const STORAGE_KEY_WALI = 'smknu1_walikelas_v1';
@@ -977,11 +978,11 @@
           nis: String(2026001 + idx),
           nama,
           kelas: kelasList[idx % kelasList.length],
-          waOrtu: idx === 5 ? '' : '08135500' + String(100 + idx) // satu siswa sengaja dikosongkan untuk demo pengaman tombol
+          waOrtu: idx === 5 ? '' : '08135500' + String(100 + idx)
         }));
         localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(students));
 
-        // Buat data presensi hari ini (2 Terlambat, 1 Izin, 23 Alpa sesuai ilustrasi awal)
+        // Data presensi contoh hari ini (2 Terlambat, 1 Izin, 23 Alpa)
         const today = getTodayISO();
         const att = {
           [today]: {
@@ -1276,30 +1277,22 @@
         else alpaList.push(s.nama);
       });
 
-      const daftarAlpa = alpaList.length > 0 ? alpaList.map((n, i) => `${i + 1}. ${n}`).join('
-') : '- Nihil -';
+      const daftarAlpa = alpaList.length > 0 ? alpaList.map((n, i) => `${i + 1}. ${n}`).join(NL) : '- Nihil -';
 
-      const pesan =
-        `*REKAP PRESENSI HARIAN SMK NU 1 KEDUNGPRING*
-` +
-        `Kelas: *${selectedKelas}*
-` +
-        `Tanggal: *${selectedDate}*
-` +
-        `Yth. ${waliInfo.nama}
-
-` +
-        `• Hadir Tepat Waktu: ${hadir}
-` +
-        `• Terlambat: ${telat}
-` +
-        `• Izin / Sakit: ${izin}
-` +
-        `• Tidak Masuk (Alpa): ${alpaList.length}
-
-` +
-        `*Daftar Siswa Tanpa Keterangan (Alpa):*
-${daftarAlpa}`;
+      const pesan = [
+        '*REKAP PRESENSI HARIAN SMK NU 1 KEDUNGPRING*',
+        `Kelas: *${selectedKelas}*`,
+        `Tanggal: *${selectedDate}*`,
+        `Yth. ${waliInfo.nama}`,
+        '',
+        `• Hadir Tepat Waktu: ${hadir}`,
+        `• Terlambat: ${telat}`,
+        `• Izin / Sakit: ${izin}`,
+        `• Tidak Masuk (Alpa): ${alpaList.length}`,
+        '',
+        '*Daftar Siswa Tanpa Keterangan (Alpa):*',
+        daftarAlpa
+      ].join(NL);
 
       const url = waNumber
         ? `https://wa.me/${waNumber}?text=${encodeURIComponent(pesan)}`
@@ -1314,14 +1307,13 @@ ${daftarAlpa}`;
       const students = getStudents().filter(s => selectedKelas === 'ALL' || s.kelas === selectedKelas);
       const dayRecord = getAttendance()[selectedDate] || {};
 
-      let csv = 'No,NIS,Nama Siswa,Kelas,Tanggal,Jam Scan,Status,No WA Ortu
-';
+      const rows = ['No,NIS,Nama Siswa,Kelas,Tanggal,Jam Scan,Status,No WA Ortu'];
       students.forEach((s, idx) => {
         const rec = dayRecord[s.nis] || { status: 'ALPA', time: '-' };
-        csv += `${idx + 1},"${s.nis}","${s.nama}","${s.kelas}","${selectedDate}","${rec.time}","${rec.status}","${formatWaNumber(s.waOrtu)}"
-`;
+        rows.push(`${idx + 1},"${s.nis}","${s.nama}","${s.kelas}","${selectedDate}","${rec.time}","${rec.status}","${formatWaNumber(s.waOrtu)}"`);
       });
 
+      const csv = rows.join(NL);
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);

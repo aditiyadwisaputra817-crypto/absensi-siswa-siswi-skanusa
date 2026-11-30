@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Siswa & Wali Murid - SMK NU 1 Kedungpring</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --blue: #0284c7;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --text: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    .header-school {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 18px 22px; border-radius: 14px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+    }
+    .school-title { font-weight: 700; font-size: 18px; }
+    .school-sub { font-size: 12.5px; opacity: 0.92; margin-top: 2px; }
+
+    .login-card {
+      max-width: 430px; margin: 24px auto; background: #fff; padding: 28px;
+      border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    h2, h3 { color: var(--primary); margin-bottom: 12px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .portal-header-card {
+      background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;
+      padding: 20px; border-radius: 14px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+    }
+    .portal-profile { display: flex; gap: 14px; align-items: center; }
+    .portal-avatar {
+      width: 64px; height: 80px; border-radius: 8px; background: #fff; object-fit: cover;
+      border: 2px solid rgba(255,255,255,0.7); flex-shrink: 0;
+    }
+
+    .portal-subtabs {
+      display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 8px;
+      border-radius: 12px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .p-sub-btn {
+      flex: 1; min-width: 140px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+      background: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; color: #475569; text-align: center;
+    }
+    .p-sub-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .p-pane { display: none; }
+    .p-pane.active { display: block; }
+
+    .panel-box {
+      background: #fff; padding: 20px; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 18px;
+    }
+    .info-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .info-card-box {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .info-card-box h4 { color: var(--primary); margin-bottom: 10px; font-size: 14.5px; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; }
+    .info-row { font-size: 13.5px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .wa-btn {
+      display: inline-block; background: #16a34a; color: #fff; text-decoration: none;
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    }
+    .wa-btn:hover { background: #15803d; }
+
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card {
+      background: #fff; padding: 16px 20px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);
+    }
+    .stat-card.warn { border-left-color: #eab308; }
+    .stat-card.blue { border-left-color: var(--blue); }
+    .stat-card.danger { border-left-color: var(--danger); }
+    .stat-label { font-size: 11.5px; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 24px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+
+    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-hadir { background: #dcfce7; color: #166534; }
+    .badge-terlambat { background: #fef9c3; color: #854d0e; }
+    .badge-izin { background: #e0f2fe; color: #075985; }
+    .badge-sakit { background: #f3e8ff; color: #6b21a8; }
+    .badge-belum { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-school">
+      <div>
+        <div class="school-title">PORTAL INFORMASI SISWA & WALI MURID</div>
+        <div class="school-sub">SMK NU 1 Kedungpring • Layanan Akademik & Kedisiplinan</div>
+      </div>
+      <div style="font-size:12.5px; opacity:0.95;" id="tanggalHeader">-</div>
+    </div>
+
+    <!-- HALAMAN LOGIN SISWA / WALI MURID -->
+    <div id="portalLoginBox" class="login-card">
+      <h2 style="text-align:center;">Masuk Portal Akademik</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
+        Masukkan <strong>NISN</strong> dan <strong>Tanggal Lahir</strong> siswa untuk melihat Jadwal Pelajaran, Data Kelas, Rekap Absen, Poin Pelanggaran & Nilai Rapor.
+      </p>
+      <form id="formLoginPortal">
+        <div class="form-group">
+          <label>NISN Siswa</label>
+          <input type="text" id="portalNisnInput" placeholder="Contoh: 0081234567" required>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Lahir Siswa</label>
+          <input type="date" id="portalTglLahirInput" required>
+          <span style="font-size:11.5px; color:#64748b; display:block; margin-top:4px;">Sesuai data tanggal lahir pada Kartu Pelajar</span>
+        </div>
+        <button type="submit" class="btn" id="btnLoginPortal" style="width:100%;">Buka Data Siswa</button>
+        <p id="portalLoginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
+      </form>
+    </div>
+
+    <!-- DASHBOARD SISWA & WALI MURID -->
+    <div id="portalDashboardBox" style="display:none;">
+      <div class="portal-header-card">
+        <div class="portal-profile">
+          <img id="portalAvatarImg" class="portal-avatar" src="" alt="Foto" onerror="this.style.display='none'">
+          <div>
+            <div style="font-size:11.5px; opacity:0.9;">DATA AKADEMIK SISWA</div>
+            <div id="portalNamaSiswa" style="font-size:19px; font-weight:700; margin:2px 0;">-</div>
+            <div id="portalSubSiswa" style="font-size:13px; opacity:0.95;">-</div>
+          </div>
+        </div>
+        <button class="btn" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.5);" onclick="logoutPortal()">Keluar</button>
+      </div>
+
+      <div class="portal-subtabs">
+        <button class="p-sub-btn active" onclick="bukaSubPortal('profil', this)">Data Kelas, Wali & Siswa</button>
+        <button class="p-sub-btn" onclick="bukaSubPortal('jadwal', this)">Jadwal Pelajaran</button>
+        <button class="p-sub-btn" onclick="bukaSubPortal('absen', this)">Rekap Absen Pribadi</button>
+        <button class="p-sub-btn" onclick="bukaSubPortal('poin', this)">Poin Pelanggaran</button>
+        <button class="p-sub-btn" onclick="bukaSubPortal('rapor', this)">Nilai Rapor</button>
+      </div>
+
+      <!-- 1. DATA KELAS, WALI KELAS, WALI MURID & TEMAN SEKELAS -->
+      <div id="p-pane-profil" class="p-pane active">
+        <div class="info-grid-2">
+          <div class="info-card-box">
+            <h4>Informasi Wali Kelas</h4>
+            <div class="info-row"><span>Kelas / Jurusan:</span><strong id="pInfoKelas">-</strong></div>
+            <div class="info-row"><span>Nama Wali Kelas:</span><strong id="pInfoWaliKelas">-</strong></div>
+            <div class="info-row" style="margin-top:8px;">
+              <span>WhatsApp Wali Kelas:</span>
+              <span id="pInfoWaWaliKelas">-</span>
+            </div>
+          </div>
+
+          <div class="info-card-box">
+            <h4>Data Siswa & Orang Tua / Wali</h4>
+            <div class="info-row"><span>Nama Wali Murid:</span><strong id="pInfoNamaWali">-</strong></div>
+            <div class="info-row"><span>Nomor WA Wali:</span><span id="pInfoNoWaWali">-</span></div>
+            <div class="info-row"><span>NIS / NISN:</span><strong id="pInfoNisNisn">-</strong></div>
+            <div class="info-row"><span>T.T.L:</span><strong id="pInfoTtl">-</strong></div>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3 id="judulTemanSekelas">Data Siswa Per Kelas</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th>
+                </tr>
+              </thead>
+              <tbody id="tabelTemanSekelas">
+                <tr><td colspan="5">Memuat data kelas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. JADWAL PELAJARAN -->
+      <div id="p-pane-jadwal" class="p-pane">
+        <div class="panel-box">
+          <h3 id="judulJadwalPortal">Jadwal Pelajaran Kelas</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hari</th><th>Jam Ke / Waktu</th><th>Mata Pelajaran</th><th>Guru Pengampu</th>
+                </tr>
+              </thead>
+              <tbody id="tabelJadwalPortal">
+                <tr><td colspan="4">Memuat jadwal pelajaran...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. REKAP ABSEN PRIBADI -->
+      <div id="p-pane-absen" class="p-pane">
+        <div class="summary-cards">
+          <div class="stat-card"><div class="stat-label">HADIR TEPAT WAKTU</div><div class="stat-val" id="pStatHadir">0</div></div>
+          <div class="stat-card warn"><div class="stat-label">TERLAMBAT</div><div class="stat-val" id="pStatTerlambat">0</div></div>
+          <div class="stat-card blue"><div class="stat-label">IZIN / SAKIT</div><div class="stat-val" id="pStatIzinSakit">0</div></div>
+          <div class="stat-card danger"><div class="stat-label">ALPA (TANPA KET.)</div><div class="stat-val" id="pStatAlpa">0</div></div>
+        </div>
+        <div class="panel-box">
+          <h3>Riwayat Presensi Pribadi</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tabelAbsenPortal">
+                <tr><td colspan="5">Memuat riwayat presensi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. POIN PELANGGARAN -->
+      <div id="p-pane-poin" class="p-pane">
+        <div class="summary-cards" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+          <div class="stat-card danger">
+            <div class="stat-label">TOTAL POIN PELANGGARAN</div>
+            <div class="stat-val" id="pTotalPoin">0 Poin</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">STATUS KEDISIPLINAN</div>
+            <div class="stat-val" id="pStatusDisiplin" style="font-size:17px; margin-top:8px;">Baik / Tertib</div>
+          </div>
+        </div>
+        <div class="panel-box">
+          <h3>Rincian Catatan Pelanggaran Tata Tertib</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>Tanggal</th><th>Jenis Pelanggaran</th><th>Poin</th><th>Keterangan / Tindak Lanjut</th>
+                </tr>
+              </thead>
+              <tbody id="tabelPoinPortal">
+                <tr><td colspan="5">Memuat catatan pelanggaran...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. NILAI RAPOR -->
+      <div id="p-pane-rapor" class="p-pane">
+        <div class="panel-box">
+          <div class="toolbar">
+            <div>
+              <h3>Laporan Hasil Belajar (Nilai Rapor)</h3>
+              <p style="font-size:12.5px; color:#64748b;">Pilih semester untuk melihat rincian nilai mata pelajaran</p>
+            </div>
+            <select id="filterSemesterPortal" style="width:auto; min-width:200px;" onchange="renderRaporPortal()"></select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Predikat</th><th>Catatan Guru</th>
+                </tr>
+              </thead>
+              <tbody id="tabelRaporPortal">
+                <tr><td colspan="5">Memuat nilai rapor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let siswaPortalAktif = null;
+    let dataRaporPortalSemua = [];
+
+    document.getElementById('tanggalHeader').textContent = new Date().toLocaleDateString('id-ID', {
+      timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    function normalisasiTanggalLahir(ttlStr, inputIsoDate) {
+      if (!ttlStr || !inputIsoDate) return false;
+      const [yyyy, mm, dd] = inputIsoDate.split('-');
+      const bulanNama = [
+        '', 'januari', 'februari', 'maret', 'april', 'mei', 'juni',
+        'juli', 'agustus', 'september', 'oktober', 'november', 'desember'
+      ];
+      const bulanSingkat = [
+        '', 'jan', 'feb', 'mar', 'apr', 'mei', 'jun',
+        'jul', 'agu', 'sep', 'okt', 'nov', 'des'
+      ];
+      const teks = ttlStr.toLowerCase();
+      const ddInt = String(parseInt(dd, 10));
+      const cekTahun = teks.includes(yyyy);
+      const cekBulan = teks.includes(bulanNama[parseInt(mm, 10)]) ||
+                       teks.includes(bulanSingkat[parseInt(mm, 10)]) ||
+                       teks.includes(`-${mm}-`) || teks.includes(`/${mm}/`);
+      const regexHari = new RegExp(`(^|[^0-9])0?${ddInt}([^0-9]|$)`);
+      return cekTahun && cekBulan && regexHari.test(teks);
+    }
+
+    function formatLinkWa(nomor) {
+      if (!nomor) return '-';
+      let clean = String(nomor).replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      if (!clean) return nomor;
+      return `<a href="https://wa.me/${clean}" target="_blank" class="wa-btn">Chat WA (${nomor})</a>`;
+    }
+
+    document.getElementById('formLoginPortal').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nisn = document.getElementById('portalNisnInput').value.trim();
+      const tglInput = document.getElementById('portalTglLahirInput').value;
+      const errBox = document.getElementById('portalLoginError');
+      const btn = document.getElementById('btnLoginPortal');
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi data...';
+      errBox.textContent = '';
+
+      const { data: siswa, error } = await db
+        .from('siswa')
+        .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali')
+        .eq('nisn', nisn)
+        .maybeSingle();
+
+      btn.disabled = false;
+      btn.textContent = 'Buka Data Siswa';
+
+      if (error || !siswa) {
+        errBox.textContent = 'NISN tidak ditemukan. Pastikan nomor NISN sudah benar.';
+        return;
+      }
+
+      if (!normalisasiTanggalLahir(siswa.ttl, tglInput)) {
+        errBox.textContent = 'Tanggal lahir tidak sesuai dengan data siswa.';
+        return;
+      }
+
+      siswaPortalAktif = siswa;
+      tampilkanDashboardPortal();
+    });
+
+    function logoutPortal() {
+      siswaPortalAktif = null;
+      document.getElementById('portalDashboardBox').style.display = 'none';
+      document.getElementById('portalLoginBox').style.display = 'block';
+      document.getElementById('portalTglLahirInput').value = '';
+    }
+
+    function bukaSubPortal(paneName, btn) {
+      document.querySelectorAll('.p-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.p-sub-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`p-pane-${paneName}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    async function tampilkanDashboardPortal() {
+      const s = siswaPortalAktif;
+      document.getElementById('portalLoginBox').style.display = 'none';
+      document.getElementById('portalDashboardBox').style.display = 'block';
+
+      const avatar = document.getElementById('portalAvatarImg');
+      if (s.foto_url) {
+        avatar.src = s.foto_url;
+        avatar.style.display = 'block';
+      } else {
+        avatar.style.display = 'none';
+      }
+
+      document.getElementById('portalNamaSiswa').textContent = s.nama;
+      document.getElementById('portalSubSiswa').textContent = `Kelas: ${s.kelas} • NIS: ${s.nis} • NISN: ${s.nisn}`;
+
+      // 1. Profil, Wali Kelas & Data Siswa Per Kelas
+      document.getElementById('pInfoKelas').textContent = s.kelas;
+      document.getElementById('pInfoNamaWali').textContent = s.nama_wali || 'Belum diisi admin';
+      document.getElementById('pInfoNoWaWali').innerHTML = s.wa_wali ? formatLinkWa(s.wa_wali) : '-';
+      document.getElementById('pInfoNisNisn').textContent = `${s.nis} / ${s.nisn}`;
+      document.getElementById('pInfoTtl').textContent = s.ttl || '-';
+
+      const { data: wk } = await db.from('wali_kelas').select('*').eq('kelas', s.kelas).maybeSingle();
+      document.getElementById('pInfoWaliKelas').textContent = wk ? wk.nama_walikelas : 'Belum diatur admin';
+      document.getElementById('pInfoWaWaliKelas').innerHTML = (wk && wk.no_wa) ? formatLinkWa(wk.no_wa) : '-';
+
+      const { data: temanSekelas } = await db
+        .from('siswa')
+        .select('id, nis, nama, nama_wali, wa_wali')
+        .eq('kelas', s.kelas)
+        .order('nama');
+
+      const listKelas = temanSekelas || [];
+      document.getElementById('judulTemanSekelas').textContent = `Data Siswa Kelas ${s.kelas} (${listKelas.length} Siswa)`;
+      document.getElementById('tabelTemanSekelas').innerHTML = listKelas.map((t, idx) => `
+        <tr style="${t.id === s.id ? 'background:#f0fdfa; font-weight:600;' : ''}">
+          <td>${idx + 1}</td>
+          <td style="font-family:monospace;">${t.nis}</td>
+          <td>${t.nama}</td>
+          <td>${t.nama_wali || '-'}</td>
+          <td>${t.wa_wali || '-'}</td>
+        </tr>
+      `).join('');
+
+      // 2. Jadwal Pelajaran
+      document.getElementById('judulJadwalPortal').textContent = `Jadwal Pelajaran Kelas ${s.kelas}`;
+      const { data: jadwal } = await db.from('jadwal_pelajaran').select('*').eq('kelas', s.kelas);
+      const urutanHari = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6 };
+      const jadwalSorted = (jadwal || []).sort((a, b) => (urutanHari[a.hari] || 9) - (urutanHari[b.hari] || 9));
+      const tbodyJadwal = document.getElementById('tabelJadwalPortal');
+      if (jadwalSorted.length === 0) {
+        tbodyJadwal.innerHTML = '<tr><td colspan="4" style="color:#64748b;">Jadwal pelajaran untuk kelas ini belum diunggah.</td></tr>';
+      } else {
+        tbodyJadwal.innerHTML = jadwalSorted.map(j => `
+          <tr>
+            <td><strong>${j.hari}</strong></td>
+            <td>${j.jam_ke}</td>
+            <td><strong>${j.mata_pelajaran}</strong></td>
+            <td>${j.guru_pengampu || '-'}</td>
+          </tr>
+        `).join('');
+      }
+
+      // 3. Rekap Absen Pribadi
+      const { data: absenList } = await db
+        .from('presensi')
+        .select('*')
+        .eq('siswa_id', s.id)
+        .order('tanggal', { ascending: false });
+
+      const logs = absenList || [];
+      const jmlHadir = logs.filter(l => l.status === 'Hadir').length;
+      const jmlTerlambat = logs.filter(l => l.status === 'Terlambat').length;
+      const jmlIzinSakit = logs.filter(l => l.status === 'Izin' || l.status === 'Sakit').length;
+
+      const { data: allDates } = await db.from('presensi').select('tanggal');
+      const totalHariSekolah = new Set((allDates || []).map(d => d.tanggal)).size;
+      const jmlAlpa = Math.max(0, totalHariSekolah - logs.length);
+
+      document.getElementById('pStatHadir').textContent = jmlHadir;
+      document.getElementById('pStatTerlambat').textContent = jmlTerlambat;
+      document.getElementById('pStatIzinSakit').textContent = jmlIzinSakit;
+      document.getElementById('pStatAlpa').textContent = jmlAlpa;
+
+      const tbodyAbsen = document.getElementById('tabelAbsenPortal');
+      if (logs.length === 0) {
+        tbodyAbsen.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Belum ada riwayat presensi tercatat.</td></tr>';
+      } else {
+        tbodyAbsen.innerHTML = logs.map((l, idx) => {
+          const isIS = l.status === 'Izin' || l.status === 'Sakit';
+          let badgeClass = 'badge-hadir';
+          if (l.status === 'Terlambat') badgeClass = 'badge-terlambat';
+          if (l.status === 'Izin') badgeClass = 'badge-izin';
+          if (l.status === 'Sakit') badgeClass = 'badge-sakit';
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${l.tanggal}</td>
+              <td>${(!isIS && l.waktu_masuk) ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-'}</td>
+              <td>${(!isIS && l.waktu_pulang) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-'}</td>
+              <td><span class="badge ${badgeClass}">${l.status}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 4. Poin Pelanggaran
+      const { data: poinList } = await db
+        .from('poin_pelanggaran')
+        .select('*')
+        .eq('siswa_id', s.id)
+        .order('tanggal', { ascending: false });
+
+      const pLogs = poinList || [];
+      const totalPoin = pLogs.reduce((acc, item) => acc + (parseInt(item.poin) || 0), 0);
+      document.getElementById('pTotalPoin').textContent = `${totalPoin} Poin`;
+      const statusDis = document.getElementById('pStatusDisiplin');
+      if (totalPoin === 0) {
+        statusDis.textContent = 'Sangat Baik (0 Pelanggaran)';
+        statusDis.style.color = '#166534';
+      } else if (totalPoin < 25) {
+        statusDis.textContent = 'Perlu Perhatian Ringan';
+        statusDis.style.color = '#b45309';
+      } else {
+        statusDis.textContent = 'Pembinaan Khusus Wali Kelas / BK';
+        statusDis.style.color = '#dc2626';
+      }
+
+      const tbodyPoin = document.getElementById('tabelPoinPortal');
+      if (pLogs.length === 0) {
+        tbodyPoin.innerHTML = '<tr><td colspan="5" style="color:#166534; font-weight:600;">Tidak ada catatan pelanggaran tata tertib.</td></tr>';
+      } else {
+        tbodyPoin.innerHTML = pLogs.map((p, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${p.tanggal}</td>
+            <td><strong>${p.jenis_pelanggaran}</strong></td>
+            <td><span class="badge badge-belum">+${p.poin}</span></td>
+            <td>${p.keterangan || '-'}</td>
+          </tr>
+        `).join('');
+      }
+
+      // 5. Nilai Rapor
+      const { data: raporList } = await db.from('nilai_rapor').select('*').eq('siswa_id', s.id);
+      dataRaporPortalSemua = raporList || [];
+      const semSet = [...new Set(dataRaporPortalSemua.map(r => r.semester))];
+      const selSem = document.getElementById('filterSemesterPortal');
+      if (semSet.length === 0) {
+        selSem.innerHTML = '<option value="">Belum ada data semester</option>';
+      } else {
+        selSem.innerHTML = semSet.map(sem => `<option value="${sem}">${sem}</option>`).join('');
+      }
+      renderRaporPortal();
+    }
+
+    function renderRaporPortal() {
+      const sem = document.getElementById('filterSemesterPortal').value;
+      const tbody = document.getElementById('tabelRaporPortal');
+      const filtered = dataRaporPortalSemua.filter(r => !sem || r.semester === sem);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Nilai rapor untuk semester ini belum diunggah.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${r.mata_pelajaran}</strong></td>
+          <td><strong>${r.nilai_akhir}</strong></td>
+          <td><span class="badge badge-hadir">${r.predikat || '-'}</span></td>
+          <td>${r.catatan || '-'}</td>
+        </tr>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

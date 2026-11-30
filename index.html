@@ -507,20 +507,42 @@
   <!-- ========================================================= -->
   <div id="tab-portal" class="section">
     <div id="portalLoginBox" class="login-card" style="max-width:440px;">
-      <h2 style="text-align:center;">Portal Siswa & Wali Murid</h2>
-      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
-        Masuk menggunakan <strong>NISN</strong> dan <strong>Tanggal Lahir</strong> siswa untuk melihat Jadwal, Absensi, Poin Kedisiplinan & Nilai Rapor.
-      </p>
+      <h2 style="text-align:center;">Portal Siswa, Wali Murid & Wali Kelas</h2>
+      <div class="mode-switch" style="margin-bottom:16px;">
+        <button type="button" class="mode-btn active-masuk" id="btnRolePortalSiswa" onclick="setPeranLoginPortal('SISWA')">Siswa / Wali Murid</button>
+        <button type="button" class="mode-btn" id="btnRolePortalWk" onclick="setPeranLoginPortal('WALIKELAS')">Wali Kelas</button>
+      </div>
+
       <form id="formLoginPortal">
-        <div class="form-group">
-          <label>NISN Siswa</label>
-          <input type="text" id="portalNisnInput" placeholder="Masukkan NISN siswa..." required>
+        <div id="loginFieldsSiswa">
+          <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:14px;">
+            Masuk menggunakan <strong>NISN</strong> dan <strong>Tanggal Lahir</strong> siswa untuk melihat Jadwal, Absensi, Poin Kedisiplinan & Nilai Rapor.
+          </p>
+          <div class="form-group">
+            <label>NISN Siswa</label>
+            <input type="text" id="portalNisnInput" placeholder="Masukkan NISN siswa..." required>
+          </div>
+          <div class="form-group">
+            <label>Tanggal Lahir Siswa</label>
+            <input type="date" id="portalTglLahirInput" required>
+            <span style="font-size:11.5px; color:#64748b; display:block; margin-top:4px;">Pilih tanggal lahir sesuai data pada kartu pelajar</span>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Tanggal Lahir Siswa</label>
-          <input type="date" id="portalTglLahirInput" required>
-          <span style="font-size:11.5px; color:#64748b; display:block; margin-top:4px;">Pilih tanggal lahir sesuai data pada kartu pelajar</span>
+
+        <div id="loginFieldsWaliKelas" style="display:none;">
+          <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:14px;">
+            Login khusus <strong>Wali Kelas</strong> menggunakan <strong>Username</strong> dan <strong>Password</strong> yang dibuat oleh admin.
+          </p>
+          <div class="form-group">
+            <label>Username Wali Kelas</label>
+            <input type="text" id="portalWkUsernameInput" placeholder="Masukkan username wali kelas...">
+          </div>
+          <div class="form-group">
+            <label>Password Wali Kelas</label>
+            <input type="password" id="portalWkPasswordInput" placeholder="Masukkan password wali kelas...">
+          </div>
         </div>
+
         <button type="submit" class="btn" id="btnLoginPortal" style="width:100%;">Buka Data Siswa</button>
         <p id="portalLoginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
       </form>
@@ -797,7 +819,7 @@
       <!-- SUB-ADMIN 2: DATA WALI KELAS -->
       <div id="adm-pane-walikelas" class="adm-pane">
         <div class="panel-box">
-          <h3>Kelola Data Wali Kelas</h3>
+          <h3>Kelola Data & Akun Login Wali Kelas</h3>
           <form id="formWaliKelas" class="grid-form" style="margin-bottom:16px;">
             <div>
               <label style="font-size:12px; font-weight:600;">Kelas / Jurusan</label>
@@ -811,18 +833,64 @@
               <label style="font-size:12px; font-weight:600;">Nomor WhatsApp Wali Kelas</label>
               <input type="text" id="wkWa" placeholder="Contoh: 081234567890" style="width:100%;">
             </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Username Login Wali Kelas</label>
+              <input type="text" id="wkUsername" placeholder="Contoh: walikelas_dkv1" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Password Login Wali Kelas</label>
+              <input type="text" id="wkPassword" placeholder="Buat password wali kelas" required style="width:100%;">
+            </div>
             <button type="submit" class="btn">Simpan Wali Kelas</button>
           </form>
           <p id="statusWaliKelas" style="font-size:13px; margin-bottom:12px; font-weight:600; color:var(--primary);"></p>
 
-          <table>
-            <thead>
-              <tr><th>Kelas</th><th>Nama Wali Kelas</th><th>Nomor WhatsApp</th><th>Aksi</th></tr>
-            </thead>
-            <tbody id="tabelAdminWaliKelas">
-              <tr><td colspan="4">Memuat data wali kelas...</td></tr>
-            </tbody>
-          </table>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Kelas</th><th>Nama Wali Kelas</th><th>Nomor WhatsApp</th><th>Username</th><th>Password</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="tabelAdminWaliKelas">
+                <tr><td colspan="6">Memuat data wali kelas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="panelPortalWaliKelas" style="display:none; margin-top:22px; border-top:2px solid #e2e8f0; padding-top:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div>
+                <h3 id="judulDashboardWaliKelas" style="margin:0;">Dashboard Wali Kelas</h3>
+                <div id="infoAkunWaliKelasAktif" style="font-size:12.5px; color:#64748b;"></div>
+              </div>
+              <button type="button" class="btn btn-secondary" onclick="keluarModeWaliKelas()">Tutup Dashboard Wali Kelas</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr><th>No</th><th>NIS</th><th>NISN</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th></tr>
+                </thead>
+                <tbody id="tabelSiswaWaliKelas">
+                  <tr><td colspan="6">Belum ada data siswa kelas.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:22px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; max-width:440px;">
+            <h3 style="font-size:15px; margin-bottom:8px;">Login Akun Wali Kelas</h3>
+            <form id="formLoginWaliKelas" onsubmit="loginWaliKelas(event)">
+              <div class="form-group">
+                <label>Username Wali Kelas</label>
+                <input type="text" id="loginWkUsername" placeholder="Masukkan username wali kelas..." required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Password Wali Kelas</label>
+                <input type="password" id="loginWkPassword" placeholder="Masukkan password..." required style="width:100%;">
+              </div>
+              <button type="submit" class="btn" style="width:100%;">Masuk Akun Wali Kelas</button>
+              <p id="loginWkError" style="color:#dc2626; font-size:12.5px; margin-top:8px;"></p>
+            </form>
+          </div>
         </div>
       </div>
 
@@ -2205,16 +2273,79 @@
       return `<a href="https://wa.me/${clean}" target="_blank" class="wa-btn">Chat WA (${nomor})</a>`;
     }
 
+    let peranLoginPortalAktif = 'SISWA';
+
+    function setPeranLoginPortal(peran) {
+      peranLoginPortalAktif = peran;
+      const isWk = peran === 'WALIKELAS';
+      const btnSiswa = document.getElementById('btnRolePortalSiswa');
+      const btnWk = document.getElementById('btnRolePortalWk');
+      const boxSiswa = document.getElementById('loginFieldsSiswa');
+      const boxWk = document.getElementById('loginFieldsWaliKelas');
+      const inpNisn = document.getElementById('portalNisnInput');
+      const inpTgl = document.getElementById('portalTglLahirInput');
+      const inpWkUser = document.getElementById('portalWkUsernameInput');
+      const inpWkPass = document.getElementById('portalWkPasswordInput');
+      const btnSubmit = document.getElementById('btnLoginPortal');
+
+      btnSiswa.className = isWk ? 'mode-btn' : 'mode-btn active-masuk';
+      btnWk.className = isWk ? 'mode-btn active-pulang' : 'mode-btn';
+      boxSiswa.style.display = isWk ? 'none' : 'block';
+      boxWk.style.display = isWk ? 'block' : 'none';
+
+      inpNisn.required = !isWk;
+      inpTgl.required = !isWk;
+      inpWkUser.required = isWk;
+      inpWkPass.required = isWk;
+
+      btnSubmit.textContent = isWk ? 'Masuk Portal Wali Kelas' : 'Buka Data Siswa';
+      document.getElementById('portalLoginError').textContent = '';
+    }
+
     document.getElementById('formLoginPortal').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nisn = document.getElementById('portalNisnInput').value.trim();
-      const tglInput = document.getElementById('portalTglLahirInput').value;
       const errBox = document.getElementById('portalLoginError');
       const btn = document.getElementById('btnLoginPortal');
 
       btn.disabled = true;
       btn.textContent = 'Memverifikasi data...';
       errBox.textContent = '';
+
+      if (peranLoginPortalAktif === 'WALIKELAS') {
+        const username = document.getElementById('portalWkUsernameInput').value.trim();
+        const password = document.getElementById('portalWkPasswordInput').value;
+
+        const { data: wkData, error: wkErr } = await db
+          .from('wali_kelas')
+          .select('*')
+          .eq('username', username)
+          .eq('password', password)
+          .maybeSingle();
+
+        if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+        const siswaKelas = wkData ? semuaSiswa.filter(s => s.kelas === wkData.kelas) : [];
+
+        btn.disabled = false;
+        btn.textContent = 'Masuk Portal Wali Kelas';
+
+        if (wkErr || !wkData) {
+          errBox.textContent = 'Username atau password wali kelas tidak sesuai.';
+          return;
+        }
+
+        if (siswaKelas.length === 0) {
+          errBox.textContent = `Akun wali kelas ${wkData.kelas} valid, namun belum ada data siswa pada kelas tersebut.`;
+          return;
+        }
+
+        siswaPortalAktif = siswaKelas[0];
+        document.getElementById('portalWkPasswordInput').value = '';
+        tampilkanDashboardPortal();
+        return;
+      }
+
+      const nisn = document.getElementById('portalNisnInput').value.trim();
+      const tglInput = document.getElementById('portalTglLahirInput').value;
 
       if (semuaSiswa.length === 0) await muatDataMasterSiswa();
 
@@ -2652,41 +2783,113 @@
       }
     }
 
-    // --- KELOLA WALI KELAS ---
+    // --- KELOLA WALI KELAS & LOGIN USERNAME/PASSWORD WALI KELAS ---
     document.getElementById('formWaliKelas').addEventListener('submit', async (e) => {
       e.preventDefault();
       const kelas = document.getElementById('wkKelas').value.trim();
       const nama_walikelas = document.getElementById('wkNama').value.trim();
       const no_wa = document.getElementById('wkWa').value.trim();
+      const username = document.getElementById('wkUsername').value.trim();
+      const password = document.getElementById('wkPassword').value;
       const statusEl = document.getElementById('statusWaliKelas');
 
-      const { error } = await db.from('wali_kelas').upsert([{ kelas, nama_walikelas, no_wa }], { onConflict: 'kelas' });
+      const { error } = await db.from('wali_kelas').upsert(
+        [{ kelas, nama_walikelas, no_wa, username, password }],
+        { onConflict: 'kelas' }
+      );
       if (error) {
         statusEl.style.color = '#dc2626';
         statusEl.textContent = 'Gagal menyimpan: ' + error.message;
       } else {
         statusEl.style.color = '#0f766e';
-        statusEl.textContent = `Wali kelas ${kelas} berhasil disimpan!`;
+        statusEl.textContent = `Wali kelas ${kelas} beserta akun login (${username}) berhasil disimpan!`;
         document.getElementById('formWaliKelas').reset();
         muatAdminWaliKelas();
       }
     });
 
+    function isiFormEditWaliKelas(kelas, nama, wa, username, password) {
+      document.getElementById('wkKelas').value = kelas;
+      document.getElementById('wkNama').value = nama;
+      document.getElementById('wkWa').value = wa;
+      document.getElementById('wkUsername').value = username;
+      document.getElementById('wkPassword').value = password;
+      document.getElementById('wkUsername').focus();
+    }
+
     async function muatAdminWaliKelas() {
       const { data } = await db.from('wali_kelas').select('*').order('kelas');
       const tbody = document.getElementById('tabelAdminWaliKelas');
       if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">Belum ada data wali kelas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada data wali kelas.</td></tr>';
         return;
       }
-      tbody.innerHTML = data.map(w => `
-        <tr>
-          <td><strong>${w.kelas}</strong></td>
-          <td>${w.nama_walikelas}</td>
-          <td>${w.no_wa || '-'}</td>
-          <td><button class="btn btn-danger" onclick="hapusItemTabel('wali_kelas', '${w.id}', muatAdminWaliKelas)">Hapus</button></td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = data.map(w => {
+        const esc = (v) => String(v || '').replace(/\/g, '\\').replace(/'/g, "\'");
+        return `
+          <tr>
+            <td><strong>${w.kelas}</strong></td>
+            <td>${w.nama_walikelas}</td>
+            <td>${w.no_wa || '-'}</td>
+            <td style="font-family:monospace;">${w.username || '-'}</td>
+            <td style="font-family:monospace;">${w.password || '-'}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="isiFormEditWaliKelas('${esc(w.kelas)}', '${esc(w.nama_walikelas)}', '${esc(w.no_wa)}', '${esc(w.username)}', '${esc(w.password)}')">Edit Akun</button>
+              <button type="button" class="btn btn-danger" onclick="hapusItemTabel('wali_kelas', '${w.id}', muatAdminWaliKelas)">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loginWaliKelas(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginWkUsername').value.trim();
+      const password = document.getElementById('loginWkPassword').value;
+      const errBox = document.getElementById('loginWkError');
+      errBox.textContent = '';
+
+      const { data, error } = await db
+        .from('wali_kelas')
+        .select('*')
+        .eq('username', username)
+        .eq('password', password)
+        .maybeSingle();
+
+      if (error || !data) {
+        errBox.textContent = 'Username atau password wali kelas tidak sesuai.';
+        return;
+      }
+
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const siswaKelas = semuaSiswa.filter(s => s.kelas === data.kelas);
+
+      document.getElementById('panelPortalWaliKelas').style.display = 'block';
+      document.getElementById('judulDashboardWaliKelas').textContent = `Dashboard Wali Kelas — ${data.kelas}`;
+      document.getElementById('infoAkunWaliKelasAktif').textContent =
+        `Wali Kelas: ${data.nama_walikelas} • Username: ${data.username} • Jumlah Siswa: ${siswaKelas.length}`;
+
+      const tbody = document.getElementById('tabelSiswaWaliKelas');
+      if (siswaKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada data siswa pada kelas ini.</td></tr>';
+      } else {
+        tbody.innerHTML = siswaKelas.map((s, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${s.nis || '-'}</td>
+            <td style="font-family:monospace;">${s.nisn || '-'}</td>
+            <td><strong>${s.nama}</strong></td>
+            <td>${s.nama_wali || '-'}</td>
+            <td>${s.wa_wali || '-'}</td>
+          </tr>
+        `).join('');
+      }
+      document.getElementById('formLoginWaliKelas').reset();
+    }
+
+    function keluarModeWaliKelas() {
+      document.getElementById('panelPortalWaliKelas').style.display = 'none';
+      document.getElementById('tabelSiswaWaliKelas').innerHTML = '<tr><td colspan="6">Belum ada data siswa kelas.</td></tr>';
     }
 
     // --- KELOLA JADWAL MANUAL ---

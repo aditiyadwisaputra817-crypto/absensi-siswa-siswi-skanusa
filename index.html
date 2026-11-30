@@ -60,7 +60,7 @@
       padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
     }
     .btn {
-      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
+      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
       border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.15s;
     }
     .btn:hover { background: var(--primary-dark); }
@@ -177,9 +177,9 @@
       <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk mulai memindai</div>
 
       <div class="cam-controls">
-        <select id="pilihKamera" style="flex:1; display:none;"></select>
         <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
-        <button class="btn btn-secondary" id="btnStop" onclick="hentikanKamera()" style="display:none;">Matikan</button>
+        <button class="btn btn-secondary" id="btnSwitch" onclick="gantiArahKamera()" style="display:none;">Ganti Kamera</button>
+        <button class="btn btn-danger" id="btnStop" onclick="hentikanKamera()" style="display:none; padding:11px 16px; font-size:14px;">Matikan</button>
       </div>
 
       <div id="statusBox" class="status-box"></div>
@@ -354,7 +354,7 @@
 
       <!-- Hapus Log Presensi Hari Ini (Jika Ada Kesalahan Scan) -->
       <div class="panel-box">
-        <h3>Kelola Log Presensi Tanggal Terpilih</h3>
+        <h3>Kelola Log Presensi Hari Ini (WIB)</h3>
         <div style="overflow-x:auto; max-height:300px;">
           <table>
             <thead>
@@ -388,6 +388,7 @@
     const BATAS_JAM_MASUK = '07:15:00';
 
     let html5QrCode = null;
+    let arahKameraSaatIni = 'environment'; // 'environment' = belakang, 'user' = depan
     let sedangMemproses = false;
     let semuaSiswa = [];
     let gabunganRekap = [];
@@ -462,11 +463,12 @@
     }
 
     // =========================================================================
-    // 3. KAMERA SCANNER QR & PROSES PRESENSI
+    // 3. KAMERA SCANNER QR (STABIL UNTUK HP & LAPTOP)
     // =========================================================================
     async function mulaiKamera() {
       const btnStart = document.getElementById('btnStart');
       const btnStop = document.getElementById('btnStop');
+      const btnSwitch = document.getElementById('btnSwitch');
       const statusBox = document.getElementById('statusBox');
 
       try {
@@ -479,18 +481,18 @@
         }
         html5QrCode = new Html5Qrcode("reader");
 
-        // Coba buka kamera belakang HP terlebih dahulu
         try {
           await html5QrCode.start(
-            { facingMode: "environment" },
+            { facingMode: arahKameraSaatIni },
             { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => prosesPresensi(decodedText),
             () => {}
           );
-        } catch (errBelakang) {
-          // Jika dibuka di laptop (tidak ada kamera belakang), otomatis pakai kamera depan
+        } catch (errMode) {
+          // Cadangan jika perangkat tidak memiliki kamera belakang (misal laptop)
+          arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
           await html5QrCode.start(
-            { facingMode: "user" },
+            { facingMode: arahKameraSaatIni },
             { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => prosesPresensi(decodedText),
             () => {}
@@ -498,6 +500,7 @@
         }
 
         btnStart.style.display = 'none';
+        btnSwitch.style.display = 'block';
         btnStop.style.display = 'block';
       } catch (err) {
         btnStart.textContent = 'Aktifkan Kamera QR';
@@ -506,27 +509,9 @@
       }
     }
 
-        await mulaiKameraDenganId(cameraId);
-      } catch (err) {
-        btnStart.textContent = 'Aktifkan Kamera QR';
-        btnStart.disabled = false;
-        tampilkanStatus('Kamera gagal dibuka: ' + (err.message || err), 'error');
-      }
-    }
-
-    async function mulaiKameraDenganId(cameraId) {
-      const btnStart = document.getElementById('btnStart');
-      const btnStop = document.getElementById('btnStop');
-
-      await html5QrCode.start(
-        cameraId,
-        { fps: 10, qrbox: { width: 230, height: 230 } },
-        (decodedText) => prosesPresensi(decodedText),
-        () => {}
-      );
-
-      btnStart.style.display = 'none';
-      btnStop.style.display = 'block';
+    async function gantiArahKamera() {
+      arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
+      await mulaiKamera();
     }
 
     async function hentikanKamera() {
@@ -537,6 +522,7 @@
       document.getElementById('btnStart').style.display = 'block';
       document.getElementById('btnStart').textContent = 'Aktifkan Kamera QR';
       document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnSwitch').style.display = 'none';
       document.getElementById('btnStop').style.display = 'none';
     }
 
@@ -808,7 +794,6 @@
         </tr>
       `).join('');
 
-      // Muat log presensi hari ini untuk manajemen hapus jika salah scan
       const hariIni = dapatkanWaktuWIB().tanggalISO;
       const { data: logs } = await db
         .from('presensi')

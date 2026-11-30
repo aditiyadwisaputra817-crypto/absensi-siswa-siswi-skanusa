@@ -226,7 +226,7 @@
       height: 7.5mm; display: flex; align-items: center; justify-content: center; position: relative;
     }
     .kp-sign-img-wrap img { max-height: 8.5mm; max-width: 26mm; object-fit: contain; }
-   .kp-sign-name {
+    .kp-sign-name {
       font-size: 4.1pt;
       font-weight: 800;
       color: #000;
@@ -493,53 +493,21 @@
         <p id="statusAsetKartu" style="font-size:12.5px; color:var(--primary); margin-top:8px; font-weight:600;"></p>
       </div>
 
-      <!-- Tambah & Import Siswa Lengkap -->
+      <!-- Kelola Pas Foto Siswa -->
       <div class="panel-box">
-        <h3>Tambah & Kelola Biodata Siswa</h3>
-        <form id="formTambahSiswa" class="grid-form" style="margin-bottom:16px;">
-          <div>
-            <label style="font-size:12px; font-weight:600;">NIS (Kode Scan QR)</label>
-            <input type="text" id="baruNis" placeholder="Contoh: 3114/090.523" style="width:100%;" required>
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">NISN</label>
-            <input type="text" id="baruNisn" placeholder="Contoh: 3115063359" style="width:100%;">
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">NIK</label>
-            <input type="text" id="baruNik" placeholder="Contoh: 3524032901110001" style="width:100%;">
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">Nama Lengkap</label>
-            <input type="text" id="baruNama" placeholder="Nama lengkap siswa" style="width:100%;" required>
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">Tempat, Tgl Lahir (T.T.L)</label>
-            <input type="text" id="baruTtl" placeholder="Lamongan 29-01-2011" style="width:100%;">
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">Kelas / Jurusan</label>
-            <input type="text" id="baruKelas" placeholder="Contoh: TKJ atau XII DKV" style="width:100%;" required>
-          </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">Pas Foto Siswa (Opsional)</label>
-            <input type="file" id="baruFoto" accept="image/*" style="width:100%;">
-          </div>
-          <button type="submit" class="btn" id="btnSimpanSiswa">Simpan Siswa</button>
-        </form>
-
+        <h3>Pas Foto Siswa</h3>
         <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px dashed #cbd5e1; margin-bottom:16px;">
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
-            Import Massal CSV (Format: <code>nis,nama,kelas,nisn,nik,ttl</code>)
+            Upload Banyak Pas Foto Otomatis (Beri nama file foto sesuai <strong>NIS</strong> atau <strong>Nama Lengkap Siswa</strong>)
           </label>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="file" id="fileCsv" accept=".csv" style="flex:1;">
-            <button type="button" class="btn" onclick="importCsvSiswa()">Upload CSV</button>
+            <input type="file" id="fileBanyakFoto" accept="image/*" multiple style="flex:1;">
+            <button type="button" class="btn" onclick="uploadBanyakFotoSiswa()">Upload Foto Massal</button>
           </div>
           <p id="statusAdminSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
         </div>
 
-        <div style="overflow-x:auto; max-height:380px;">
+        <div style="overflow-x:auto; max-height:420px;">
           <table>
             <thead>
               <tr>
@@ -547,7 +515,7 @@
                 <th>NIS / NISN</th>
                 <th>Nama Siswa</th>
                 <th>Kelas/Jurusan</th>
-                <th>Ganti Pas Foto</th>
+                <th>Upload / Ganti Pas Foto</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -1464,51 +1432,55 @@
       }
     }
 
-    document.getElementById('formTambahSiswa').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btnSimpanSiswa');
+    async function uploadBanyakFotoSiswa() {
+      const inputEl = document.getElementById('fileBanyakFoto');
       const status = document.getElementById('statusAdminSiswa');
+      if (!inputEl.files.length) return alert('Pilih satu atau beberapa file foto terlebih dahulu.');
 
-      const nis = document.getElementById('baruNis').value.trim();
-      const nisn = document.getElementById('baruNisn').value.trim();
-      const nik = document.getElementById('baruNik').value.trim();
-      const nama = document.getElementById('baruNama').value.trim();
-      const ttl = document.getElementById('baruTtl').value.trim();
-      const kelas = document.getElementById('baruKelas').value.trim();
-      const fileFoto = document.getElementById('baruFoto').files[0];
+      status.style.color = '#0f766e';
+      status.textContent = `Memproses ${inputEl.files.length} foto...`;
 
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
+      let berhasil = 0;
+      let tidakCocok = [];
 
-      let fotoUrl = null;
-      if (fileFoto) {
-        const ext = fileFoto.name.split('.').pop();
-        const cleanNis = nis.replace(/[^a-zA-Z0-9]/g, '_');
+      for (const file of inputEl.files) {
+        const namaTanpaExt = file.name.replace(/\.[^/.]+$/, '').trim().toLowerCase();
+        const bersihNamaFile = namaTanpaExt.replace(/[^a-z0-9]/g, '');
+
+        const siswaCocok = semuaSiswa.find(s => {
+          const nisBersih = (s.nis || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const namaBersih = (s.nama || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          return (nisBersih && nisBersih === bersihNamaFile) || (namaBersih && namaBersih === bersihNamaFile);
+        });
+
+        if (!siswaCocok) {
+          tidakCocok.push(file.name);
+          continue;
+        }
+
+        const ext = file.name.split('.').pop();
+        const cleanNis = siswaCocok.nis.replace(/[^a-zA-Z0-9]/g, '_');
         const filePath = `siswa/${cleanNis}_${Date.now()}.${ext}`;
-        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, fileFoto, { upsert: true });
+
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, file, { upsert: true });
         if (!upErr) {
           const { data: pub } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-          fotoUrl = pub.publicUrl;
+          const { error: dbErr } = await db.from('siswa').update({ foto_url: pub.publicUrl }).eq('id', siswaCocok.id);
+          if (!dbErr) berhasil++;
         }
       }
 
-      const { error } = await db.from('siswa').insert([{
-        nis, nisn: nisn || null, nik: nik || null, nama, ttl: ttl || null, kelas, foto_url: fotoUrl
-      }]);
+      inputEl.value = '';
+      await muatTabelAdmin();
 
-      btn.disabled = false;
-      btn.textContent = 'Simpan Siswa';
-
-      if (error) {
-        status.style.color = '#dc2626';
-        status.textContent = 'Gagal menyimpan: ' + error.message;
+      if (tidakCocok.length > 0) {
+        status.style.color = '#b45309';
+        status.textContent = `Berhasil: ${berhasil} foto. Tidak cocok (${tidakCocok.length}): ${tidakCocok.join(', ')}`;
       } else {
         status.style.color = '#0f766e';
-        status.textContent = `Berhasil menambahkan ${nama}!`;
-        e.target.reset();
-        muatTabelAdmin();
+        status.textContent = `Semua ${berhasil} pas foto berhasil dipasangkan ke siswa!`;
       }
-    });
+    }
 
     async function hapusSiswa(id, nama) {
       if (!confirm(`Hapus siswa "${nama}" beserta seluruh riwayat kehadirannya?`)) return;
@@ -1522,48 +1494,6 @@
       if (!error) {
         muatTabelAdmin();
         muatLogHariIni();
-      }
-    }
-
-    async function importCsvSiswa() {
-      const fileInput = document.getElementById('fileCsv');
-      const status = document.getElementById('statusAdminSiswa');
-      if (!fileInput.files.length) return alert('Pilih file .csv terlebih dahulu.');
-
-      const text = await fileInput.files[0].text();
-      const baris = text.split(/\r?\n/).filter(line => line.trim() !== '');
-      const dataInsert = [];
-
-      baris.forEach((line, idx) => {
-        const kolom = line.split(/[,;]/).map(k => k.trim().replace(/^"|"$/g, ''));
-        if (idx === 0 && kolom[0].toLowerCase() === 'nis') return;
-        if (kolom.length >= 3 && kolom[0] && kolom[1]) {
-          dataInsert.push({
-            nis: kolom[0],
-            nama: kolom[1],
-            kelas: kolom[2],
-            nisn: kolom[3] || null,
-            nik: kolom[4] || null,
-            ttl: kolom[5] || null
-          });
-        }
-      });
-
-      if (dataInsert.length === 0) {
-        status.style.color = '#dc2626';
-        status.textContent = 'Format CSV tidak valid. Gunakan kolom: nis,nama,kelas,nisn,nik,ttl';
-        return;
-      }
-
-      const { error } = await db.from('siswa').upsert(dataInsert, { onConflict: 'nis' });
-      if (error) {
-        status.style.color = '#dc2626';
-        status.textContent = 'Gagal import CSV: ' + error.message;
-      } else {
-        status.style.color = '#0f766e';
-        status.textContent = `Berhasil mengimpor ${dataInsert.length} data siswa!`;
-        fileInput.value = '';
-        muatTabelAdmin();
       }
     }
 

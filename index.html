@@ -3,127 +3,171 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Presensi Digital - SMK NU 1 Kedungpring</title>
+  <title>Admin Panel - Presensi Digital</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    :root { --primary: #0f766e; --primary-dark: #115e59; --bg: #f1f5f9; --text: #1e293b; }
+    :root { --primary: #0f766e; --primary-dark: #115e59; --danger: #dc2626; --bg: #f1f5f9; --text: #1e293b; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
 
-    /* Navigasi Tab */
-    .nav-tabs {
-      max-width: 900px; margin: 0 auto 20px auto; display: flex; gap: 10px;
-      background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    /* Halaman Login */
+    .login-box {
+      max-width: 400px; margin: 60px auto; background: #fff; padding: 32px;
+      border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
     }
-    .tab-btn {
-      flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; font-size: 14px;
-      cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+    .login-box h2 { color: var(--primary); margin-bottom: 8px; text-align: center; }
+    .login-box p { font-size: 13px; color: #64748b; text-align: center; margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
     }
-    .tab-btn.active { background: var(--primary); color: #fff; }
-
-    /* Bagian Scan Presensi */
-    .scan-container {
-      max-width: 480px; margin: 0 auto; background: #fff; padding: 24px;
-      border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-    }
-    h2 { text-align: center; color: var(--primary); margin-bottom: 16px; font-size: 20px; }
-    #reader {
-      width: 100%; min-height: 260px; background: #0f172a; border-radius: 12px;
-      overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8;
-    }
-    .cam-controls { display: flex; gap: 8px; margin: 12px 0 16px 0; }
     .btn {
-      background: var(--primary); color: #fff; border: none; padding: 12px 16px;
+      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
       border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
     }
-    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
-    .btn-secondary { background: #64748b; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-full { width: 100%; }
+    .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
 
-    .status-box { padding: 14px; border-radius: 10px; text-align: center; font-weight: 600; display: none; margin-bottom: 16px; font-size: 14px; }
-    .success { background: #dcfce7; color: #166534; display: block; }
-    .warning { background: #fef9c3; color: #854d0e; display: block; }
-    .error { background: #fee2e2; color: #991b1b; display: block; }
-
-    .manual-box { display: flex; gap: 8px; }
-    input, select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    .manual-box input { flex: 1; }
-
-    .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .log-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
-
-    /* Bagian Generator Kartu */
-    .kartu-section { display: none; max-width: 1000px; margin: 0 auto; }
-    .toolbar {
-      background: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px;
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    /* Dashboard */
+    .dashboard { display: none; max-width: 1050px; margin: 0 auto; }
+    .topbar {
+      background: #fff; padding: 16px 24px; border-radius: 12px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-    .id-card {
-      width: 85.6mm; height: 54mm; background: #fff; border-radius: 10px; border: 1px solid #cbd5e1;
-      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid;
+    .nav-links { display: flex; gap: 10px; align-items: center; }
+    .card {
+      background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .card-header { background: var(--primary); color: #fff; padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
-    .card-body { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px; }
-    .student-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .student-meta { font-size: 11px; color: #475569; }
-    .student-nis { font-family: monospace; font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 4px; }
-    .qr-wrapper { padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px; }
-    .card-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 4px; font-size: 8.5px; color: #64748b; text-align: center; }
+    .card h3 { font-size: 16px; color: var(--primary); margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
 
-    @media print {
-      body { background: #fff; padding: 0; }
-      .nav-tabs, .scan-container, .toolbar { display: none !important; }
-      .kartu-section { display: block !important; }
-      .card-grid { grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; }
-      .id-card { border: 1px dashed #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+    .toolbar-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
+    .toolbar-row input, .toolbar-row select { width: auto; min-width: 160px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; }
+    .msg { font-size: 13px; margin-top: 10px; font-weight: 500; }
   </style>
 </head>
 <body>
 
-  <!-- Menu Navigasi -->
-  <div class="nav-tabs">
-    <button class="tab-btn active" id="tabScan" onclick="bukaTab('scan')">Scan Presensi</button>
-    <button class="tab-btn" id="tabKartu" onclick="bukaTab('kartu')">Cetak Kartu & QR</button>
-  </div>
-
-  <!-- TAB 1: SCAN PRESENSI -->
-  <div id="sectionScan" class="scan-container">
-    <h2>Scan Presensi Siswa</h2>
-    <div id="reader">Klik tombol di bawah untuk menyalakan kamera</div>
-    <div class="cam-controls">
-      <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
-      <button class="btn btn-secondary" id="btnStop" onclick="hentikanKamera()" style="display:none;">Matikan</button>
-    </div>
-
-    <div id="statusBox" class="status-box"></div>
-
-    <div class="manual-box">
-      <input type="text" id="inputNis" placeholder="Atau ketik NIS manual...">
-      <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
-    </div>
-
-    <div class="log-list">
-      <strong>Kehadiran Terbaru Hari Ini</strong>
-      <div id="daftarHadir" style="margin-top:8px;">Memuat data...</div>
+  <!-- 1. FORM LOGIN ADMIN -->
+  <div id="loginSection" class="login-box">
+    <h2>Login Admin Presensi</h2>
+    <p>Masuk menggunakan akun guru/staf yang terdaftar</p>
+    <form id="formLogin">
+      <div class="form-group">
+        <label>Email Admin</label>
+        <input type="email" id="emailLogin" placeholder="admin@sekolah.sch.id" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="passLogin" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-full" id="btnLogin">Masuk Dashboard</button>
+      <p id="loginError" class="msg" style="color: #dc2626; text-align: center;"></p>
+    </form>
+    <div style="text-align: center; margin-top: 16px;">
+      <a href="index.html" style="font-size: 13px; color: #0f766e; text-decoration: none;">← Kembali ke Halaman Scan</a>
     </div>
   </div>
 
-  <!-- TAB 2: CETAK KARTU -->
-  <div id="sectionKartu" class="kartu-section">
-    <div class="toolbar">
-      <strong>Generator Kartu & QR Siswa</strong>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <select id="filterKelas" onchange="renderKartu()">
-          <option value="SEMUA">Semua Kelas</option>
-        </select>
-        <input type="text" id="cariNama" placeholder="Cari nama / NIS..." oninput="renderKartu()">
-        <button class="btn" onclick="window.print()">Cetak / PDF</button>
+  <!-- 2. DASHBOARD UTAMA (TAMPIL SETELAH LOGIN) -->
+  <div id="dashboardSection" class="dashboard">
+    <div class="topbar">
+      <div>
+        <strong style="font-size: 18px; color: var(--primary);">Dashboard Admin Presensi</strong>
+        <div id="adminEmail" style="font-size: 12px; color: #64748b;"></div>
+      </div>
+      <div class="nav-links">
+        <a href="index.html" class="btn btn-outline" style="text-decoration: none;">Halaman Scan & Kartu</a>
+        <button class="btn" style="background: #475569;" onclick="logoutAdmin()">Keluar</button>
       </div>
     </div>
-    <div id="cardGrid" class="card-grid">Memuat data siswa...</div>
+
+    <!-- BAGIAN A: REKAP KEHADIRAN -->
+    <div class="card">
+      <h3>Rekap Kehadiran Siswa</h3>
+      <div class="toolbar-row">
+        <input type="date" id="filterTanggal" onchange="muatRekapPresensi()">
+        <select id="filterKelasRekap" onchange="muatRekapPresensi()">
+          <option value="SEMUA">Semua Kelas</option>
+        </select>
+        <button class="btn" onclick="exportCSV()">Download Rekap (CSV / Excel)</button>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Tanggal</th>
+              <th>Waktu</th>
+              <th>NIS</th>
+              <th>Nama Siswa</th>
+              <th>Kelas</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelRekap">
+            <tr><td colspan="8">Memuat data presensi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BAGIAN B: KELOLA DATA MASTER SISWA -->
+    <div class="card">
+      <h3>Tambah & Kelola Data Siswa</h3>
+      <form id="formTambahSiswa" class="grid-form" style="margin-bottom: 16px;">
+        <div>
+          <label>NIS / NISN</label>
+          <input type="text" id="baruNis" placeholder="Contoh: 0084995783" required>
+        </div>
+        <div>
+          <label>Nama Lengkap</label>
+          <input type="text" id="baruNama" placeholder="Nama lengkap siswa" required>
+        </div>
+        <div>
+          <label>Kelas</label>
+          <input type="text" id="baruKelas" placeholder="Contoh: XII DKV" required>
+        </div>
+        <button type="submit" class="btn">Simpan Siswa</button>
+      </form>
+
+      <!-- Import CSV Massal -->
+      <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 16px;">
+        <label>Import Data Siswa Massal (Format CSV: <code>nis,nama,kelas</code>)</label>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <input type="file" id="fileCsv" accept=".csv" style="background: #fff; flex: 1;">
+          <button type="button" class="btn" onclick="importCsvSiswa()">Upload CSV</button>
+        </div>
+        <p id="statusSiswa" class="msg" style="color: #0f766e;"></p>
+      </div>
+
+      <div style="overflow-x: auto; max-height: 360px;">
+        <table>
+          <thead>
+            <tr>
+              <th>NIS</th>
+              <th>Nama Siswa</th>
+              <th>Kelas</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelSiswa">
+            <tr><td colspan="4">Memuat daftar siswa...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -132,168 +176,209 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let html5QrCode = null;
-    let sedangMemproses = false;
-    let semuaSiswa = [];
+    let dataRekapAktif = [];
 
-    // Pindah Tab
-    function bukaTab(tab) {
-      document.getElementById('sectionScan').style.display = tab === 'scan' ? 'block' : 'none';
-      document.getElementById('sectionKartu').style.display = tab === 'kartu' ? 'block' : 'none';
-      document.getElementById('tabScan').classList.toggle('active', tab === 'scan');
-      document.getElementById('tabKartu').classList.toggle('active', tab === 'kartu');
+    // Set default tanggal filter ke hari ini
+    document.getElementById('filterTanggal').value = new Date().toISOString().split('T')[0];
 
-      if (tab === 'kartu' && semuaSiswa.length === 0) {
-        muatDataSiswa();
+    // 1. Cek Status Sesi Login Saat Halaman Dibuka
+    async function cekSesi() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        tampilkanDashboard(session.user);
+      } else {
+        document.getElementById('loginSection').style.display = 'block';
+        document.getElementById('dashboardSection').style.display = 'none';
       }
     }
 
-    // Kontrol Kamera QR
-    async function mulaiKamera() {
-      const btnStart = document.getElementById('btnStart');
-      const btnStop = document.getElementById('btnStop');
-      try {
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
-        btnStart.textContent = "Membuka kamera...";
-        btnStart.disabled = true;
+    // 2. Proses Login
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailLogin').value;
+      const password = document.getElementById('passLogin').value;
+      const btn = document.getElementById('btnLogin');
+      const errBox = document.getElementById('loginError');
 
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          (decodedText) => prosesPresensi(decodedText),
-          () => {}
-        );
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      errBox.textContent = '';
 
-        btnStart.style.display = "none";
-        btnStop.style.display = "block";
-      } catch (err) {
-        btnStart.textContent = "Aktifkan Kamera QR";
-        btnStart.disabled = false;
-        tampilkanStatus("Gagal membuka kamera. Pastikan izin kamera diizinkan & buka lewat link HTTPS GitHub Pages.", "error");
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = 'Masuk Dashboard';
+
+      if (error) {
+        errBox.textContent = 'Login gagal: Email atau password salah.';
+      } else {
+        tampilkanDashboard(data.user);
       }
+    });
+
+    async function logoutAdmin() {
+      await db.auth.signOut();
+      location.reload();
     }
 
-    async function hentikanKamera() {
-      if (html5QrCode) {
-        await html5QrCode.stop();
-        document.getElementById('reader').innerHTML = "Kamera dimatikan";
-        document.getElementById('btnStart').style.display = "block";
-        document.getElementById('btnStart').textContent = "Aktifkan Kamera QR";
-        document.getElementById('btnStart').disabled = false;
-        document.getElementById('btnStop').style.display = "none";
-      }
+    function tampilkanDashboard(user) {
+      document.getElementById('loginSection').style.display = 'none';
+      document.getElementById('dashboardSection').style.display = 'block';
+      document.getElementById('adminEmail').textContent = 'Login sebagai: ' + user.email;
+      muatDaftarSiswa();
+      muatRekapPresensi();
     }
 
-    // Proses Catat Presensi
-    async function prosesPresensi(kodeScan) {
-      if (!kodeScan || sedangMemproses) return;
-      sedangMemproses = true;
+    // 3. Muat & Kelola Data Master Siswa
+    async function muatDaftarSiswa() {
+      const { data } = await db.from('siswa').select('*').order('kelas').order('nama');
+      const tbody = document.getElementById('tabelSiswa');
+      const filterSelect = document.getElementById('filterKelasRekap');
 
-      tampilkanStatus("Memeriksa data siswa...", "warning");
-      try {
-        const { data: siswa, error: errSiswa } = await db
-          .from('siswa')
-          .select('id, nama, kelas')
-          .eq('nis', kodeScan.trim())
-          .single();
-
-        if (errSiswa || !siswa) {
-          tampilkanStatus(`NIS "${kodeScan}" tidak terdaftar!`, 'error');
-          return;
-        }
-
-        const { error: errPresensi } = await db
-          .from('presensi')
-          .insert([{ siswa_id: siswa.id, status: 'Hadir' }]);
-
-        if (errPresensi) {
-          if (errPresensi.code === '23505') {
-            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah absen hari ini.`, 'warning');
-          } else {
-            tampilkanStatus('Error: ' + errPresensi.message, 'error');
-          }
-        } else {
-          tampilkanStatus(`Berhasil! ${siswa.nama} (${siswa.kelas}) HADIR.`, 'success');
-          document.getElementById('inputNis').value = '';
-          muatLogHariIni();
-        }
-      } finally {
-        setTimeout(() => { sedangMemproses = false; }, 2500);
-      }
-    }
-
-    function tampilkanStatus(pesan, tipe) {
-      const box = document.getElementById('statusBox');
-      box.textContent = pesan;
-      box.className = `status-box ${tipe}`;
-    }
-
-    async function muatLogHariIni() {
-      const hariIni = new Date().toISOString().split('T')[0];
-      const { data } = await db
-        .from('presensi')
-        .select('waktu_masuk, siswa(nama, kelas)')
-        .eq('tanggal', hariIni)
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      const container = document.getElementById('daftarHadir');
       if (!data || data.length === 0) {
-        container.innerHTML = '<p style="color:#64748b;font-size:13px;">Belum ada kehadiran hari ini.</p>';
+        tbody.innerHTML = '<tr><td colspan="4">Belum ada data siswa.</td></tr>';
         return;
       }
-      container.innerHTML = data.map(item => `
-        <div class="log-item">
-          <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
-          <span style="color:#0f766e;font-weight:600;">${item.waktu_masuk.slice(0, 5)}</span>
-        </div>
+
+      // Isi dropdown filter kelas pada rekap
+      const daftarKelas = [...new Set(data.map(s => s.kelas))];
+      filterSelect.innerHTML = '<option value="SEMUA">Semua Kelas</option>' +
+        daftarKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+
+      tbody.innerHTML = data.map(s => `
+        <tr>
+          <td style="font-family:monospace;">${s.nis}</td>
+          <td><strong>${s.nama}</strong></td>
+          <td>${s.kelas}</td>
+          <td><button class="btn btn-danger" onclick="hapusSiswa('${s.id}', '${s.nama}')">Hapus</button></td>
+        </tr>
       `).join('');
     }
 
-    // Muat & Render Kartu QR
-    async function muatDataSiswa() {
-      const { data } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
-      semuaSiswa = data || [];
-      const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
-      const select = document.getElementById('filterKelas');
-      daftarKelas.forEach(k => {
-        const opt = document.createElement('option');
-        opt.value = k; opt.textContent = k; select.appendChild(opt);
-      });
-      renderKartu();
+    document.getElementById('formTambahSiswa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nis = document.getElementById('baruNis').value.trim();
+      const nama = document.getElementById('baruNama').value.trim();
+      const kelas = document.getElementById('baruKelas').value.trim();
+
+      const { error } = await db.from('siswa').insert([{ nis, nama, kelas }]);
+      const status = document.getElementById('statusSiswa');
+
+      if (error) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal menyimpan: ' + error.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = `Siswa ${nama} berhasil ditambahkan!`;
+        e.target.reset();
+        muatDaftarSiswa();
+      }
+    });
+
+    async function hapusSiswa(id, nama) {
+      if (!confirm(`Hapus data siswa "${nama}"? Semua riwayat presensinya juga akan terhapus.`)) return;
+      const { error } = await db.from('siswa').delete().eq('id', id);
+      if (!error) muatDaftarSiswa();
     }
 
-    function renderKartu() {
-      const kelas = document.getElementById('filterKelas').value;
-      const cari = document.getElementById('cariNama').value.toLowerCase();
-      const grid = document.getElementById('cardGrid');
+    // Import Massal via CSV (Format: nis,nama,kelas)
+    async function importCsvSiswa() {
+      const fileInput = document.getElementById('fileCsv');
+      const status = document.getElementById('statusSiswa');
+      if (!fileInput.files.length) return alert('Pilih file .csv terlebih dahulu.');
 
-      const filtered = semuaSiswa.filter(s =>
-        (kelas === 'SEMUA' || s.kelas === kelas) &&
-        (s.nama.toLowerCase().includes(cari) || s.nis.toLowerCase().includes(cari))
+      const text = await fileInput.files[0].text();
+      const baris = text.split(/\r?\n/).filter(line => line.trim() !== '');
+      const dataInsert = [];
+
+      baris.forEach((line, idx) => {
+        const kolom = line.split(/[,;]/).map(k => k.trim().replace(/^"|"$/g, ''));
+        if (idx === 0 && kolom[0].toLowerCase() === 'nis') return; // Lewati header
+        if (kolom.length >= 3 && kolom[0] && kolom[1]) {
+          dataInsert.push({ nis: kolom[0], nama: kolom[1], kelas: kolom[2] });
+        }
+      });
+
+      if (dataInsert.length === 0) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Format CSV tidak valid. Gunakan kolom: nis,nama,kelas';
+        return;
+      }
+
+      const { error } = await db.from('siswa').upsert(dataInsert, { onConflict: 'nis' });
+      if (error) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal import CSV: ' + error.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = `Berhasil mengimpor ${dataInsert.length} data siswa!`;
+        fileInput.value = '';
+        muatDaftarSiswa();
+      }
+    }
+
+    // 4. Rekap Kehadiran & Export CSV
+    async function muatRekapPresensi() {
+      const tanggal = document.getElementById('filterTanggal').value;
+      const kelas = document.getElementById('filterKelasRekap').value;
+      const tbody = document.getElementById('tabelRekap');
+
+      let query = db
+        .from('presensi')
+        .select('id, tanggal, waktu_masuk, status, siswa!inner(nis, nama, kelas)')
+        .order('waktu_masuk', { ascending: true });
+
+      if (tanggal) query = query.eq('tanggal', tanggal);
+      if (kelas !== 'SEMUA') query = query.eq('siswa.kelas', kelas);
+
+      const { data, error } = await query;
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:red;">Error: ${error.message}</td></tr>`;
+        return;
+      }
+
+      dataRekapAktif = data || [];
+      if (dataRekapAktif.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada catatan presensi pada filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = dataRekapAktif.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${item.tanggal}</td>
+          <td>${item.waktu_masuk.slice(0, 5)}</td>
+          <td style="font-family:monospace;">${item.siswa.nis}</td>
+          <td><strong>${item.siswa.nama}</strong></td>
+          <td>${item.siswa.kelas}</td>
+          <td><span class="badge">${item.status}</span></td>
+          <td><button class="btn btn-danger" onclick="hapusPresensi('${item.id}')">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function hapusPresensi(id) {
+      if (!confirm('Hapus catatan kehadiran ini?')) return;
+      const { error } = await db.from('presensi').delete().eq('id', id);
+      if (!error) muatRekapPresensi();
+    }
+
+    function exportCSV() {
+      if (dataRekapAktif.length === 0) return alert('Tidak ada data untuk diunduh.');
+      const header = ['No,Tanggal,Waktu,NIS,Nama Siswa,Kelas,Status'];
+      const rows = dataRekapAktif.map((item, i) =>
+        `${i + 1},"${item.tanggal}","${item.waktu_masuk.slice(0, 5)}","${item.siswa.nis}","${item.siswa.nama}","${item.siswa.kelas}","${item.status}"`
       );
-
-      grid.innerHTML = filtered.map((s, i) => `
-        <div class="id-card">
-          <div class="card-header"><span>SMK NU 1 KEDUNGPRING</span><span>PRESENSI</span></div>
-          <div class="card-body">
-            <div>
-              <div class="student-name">${s.nama}</div>
-              <div class="student-meta">Kelas: <strong>${s.kelas}</strong></div>
-              <div class="student-nis">NIS: ${s.nis}</div>
-            </div>
-            <div class="qr-wrapper" id="qr-${i}"></div>
-          </div>
-          <div class="card-footer">Pindai QR Code ini pada perangkat presensi sekolah</div>
-        </div>
-      `).join('');
-
-      filtered.forEach((s, i) => {
-        new QRCode(document.getElementById(`qr-${i}`), { text: s.nis, width: 72, height: 72 });
-      });
+      const csvContent = "data:text/csv;charset=utf-8," + [header, ...rows].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `Rekap_Presensi_${document.getElementById('filterTanggal').value || 'Semua'}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
-    muatLogHariIni();
+    cekSesi();
   </script>
 </body>
 </html>

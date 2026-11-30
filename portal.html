@@ -194,11 +194,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th>
+                  <th>No</th><th>NIS</th><th>Nama Siswa</th>
                 </tr>
               </thead>
               <tbody id="tabelTemanSekelas">
-                <tr><td colspan="5">Memuat data kelas...</td></tr>
+                <tr><td colspan="3">Memuat data kelas...</td></tr>
               </tbody>
             </table>
           </div>
@@ -449,8 +449,6 @@
           <td>${idx + 1}</td>
           <td style="font-family:monospace;">${t.nis}</td>
           <td>${t.nama}</td>
-          <td>${t.nama_wali || '-'}</td>
-          <td>${t.wa_wali || '-'}</td>
         </tr>
       `).join('');
 

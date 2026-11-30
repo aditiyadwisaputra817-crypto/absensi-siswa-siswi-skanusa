@@ -546,8 +546,12 @@
             <label style="font-size:12px; font-weight:600;">Tanggal</label>
             <input type="date" id="izinTanggal" style="width:100%;" required>
           </div>
-          <div>
-            <label style="font-size:12px; font-weight:600;">Pilih Siswa</label>
+          <div style="grid-column: span 2;">
+            <label style="font-size:12px; font-weight:600;">Cari & Pilih Siswa (Ketik Nama / NIS / Kelas)</label>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <input type="text" id="cariSiswaIzinInput" placeholder="Ketik nama siswa lalu klik Cari..." style="flex:1;" oninput="filterDropdownIzinSiswa()">
+              <button type="button" class="btn btn-secondary" onclick="filterDropdownIzinSiswa()" style="padding:8px 14px;">Cari</button>
+            </div>
             <select id="izinSiswaSelect" style="width:100%;" required>
               <option value="">-- Pilih Siswa --</option>
             </select>
@@ -1456,12 +1460,37 @@
       cekSesiAdmin();
     }
 
+    function filterDropdownIzinSiswa() {
+      const keyword = (document.getElementById('cariSiswaIzinInput').value || '').toLowerCase().trim();
+      const selIzin = document.getElementById('izinSiswaSelect');
+      const hasil = semuaSiswa.filter(s =>
+        s.nama.toLowerCase().includes(keyword) ||
+        (s.nis && s.nis.toLowerCase().includes(keyword)) ||
+        (s.kelas && s.kelas.toLowerCase().includes(keyword))
+      );
+
+      if (hasil.length === 0) {
+        selIzin.innerHTML = '<option value="">-- Siswa tidak ditemukan --</option>';
+        return;
+      }
+
+      const headerOpt = keyword
+        ? `<option value="">-- Ditemukan ${hasil.length} siswa (klik untuk pilih) --</option>`
+        : '<option value="">-- Pilih Siswa --</option>';
+
+      selIzin.innerHTML = headerOpt +
+        hasil.map(s => `<option value="${s.id}">${s.nama} - ${s.kelas} (${s.nis})</option>`).join('');
+
+      if (hasil.length === 1) {
+        selIzin.value = hasil[0].id;
+      }
+    }
+
     async function muatTabelAdmin() {
       await muatDataMasterSiswa();
       document.getElementById('izinTanggal').value = dapatkanWaktuWIB().tanggalISO;
-      const selIzin = document.getElementById('izinSiswaSelect');
-      selIzin.innerHTML = '<option value="">-- Pilih Siswa --</option>' +
-        semuaSiswa.map(s => `<option value="${s.id}">${s.nama} (${s.kelas})</option>`).join('');
+      document.getElementById('cariSiswaIzinInput').value = '';
+      filterDropdownIzinSiswa();
       const tbodySiswa = document.getElementById('tabelAdminSiswa');
       tbodySiswa.innerHTML = semuaSiswa.map(s => `
         <tr>
@@ -1613,6 +1642,7 @@
         const infoCat = catatan ? ` (${catatan})` : '';
         statusEl.textContent = `Status ${statusVal}${infoCat} berhasil dicatat untuk tanggal ${tanggal}!`;
         document.getElementById('izinCatatan').value = '';
+        document.getElementById('cariSiswaIzinInput').value = '';
         muatTabelAdmin();
         muatLogHariIni();
       }

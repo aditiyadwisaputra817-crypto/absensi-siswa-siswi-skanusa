@@ -437,7 +437,10 @@
             <option value="Tidak Masuk">Tidak Masuk (Alpa)</option>
           </select>
         </div>
-        <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="btnKirimWaWaliKelas" style="background:#16a34a;" onclick="kirimRekapWaWaliKelas()">Kirim Rekap WA Wali Kelas</button>
+          <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
+        </div>
       </div>
       <div id="infoRentangTanggal" style="font-size:12.5px; color:#64748b; margin-top:10px;"></div>
     </div>
@@ -474,6 +477,34 @@
       <div id="panelTidakMasukHarian" class="absent-box" style="display:none;">
         <h4 id="judulTidakMasuk">Daftar Siswa Tidak Masuk / Belum Absen Hari Ini (0 Siswa)</h4>
         <div id="listChipTidakMasuk" class="absent-chips"></div>
+      </div>
+    </div>
+
+    <!-- MODAL KIRIM REKAP HARIAN KE WA WALI KELAS -->
+    <div id="modalWaWaliKelas" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px; z-index:999;" onclick="if(event.target===this) tutupModalWaWaliKelas()">
+      <div style="background:#fff; width:100%; max-width:760px; max-height:88vh; overflow-y:auto; border-radius:14px; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.22);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+          <div>
+            <h3 style="margin:0; color:#16a34a;">Kirim Rekap Harian ke WhatsApp Wali Kelas</h3>
+            <div id="subModalWaWaliKelas" style="font-size:12.5px; color:#64748b; margin-top:2px;">Klik tombol Kirim WA pada masing-masing kelas untuk membuka WhatsApp siap kirim.</div>
+          </div>
+          <button type="button" class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="tutupModalWaWaliKelas()">Tutup</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kelas</th>
+                <th>Wali Kelas & No. WA</th>
+                <th>Ringkasan Hari Ini</th>
+                <th>Aksi Kirim</th>
+              </tr>
+            </thead>
+            <tbody id="tabelModalWaWaliKelas">
+              <tr><td colspan="4">Memuat daftar kelas...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -1202,6 +1233,7 @@
     let arahKameraSaatIni = 'environment';
     let sedangMemproses = false;
     let semuaSiswa = [];
+    let semuaWaliKelas = [];
     let dataRekapTerolah = [];
 
     // =========================================================================
@@ -1344,6 +1376,11 @@
         .order('nama');
 
       semuaSiswa = data || [];
+      const { data: wkList } = await db
+        .from('wali_kelas')
+        .select('id, kelas, nama_walikelas, no_wa')
+        .order('kelas');
+      semuaWaliKelas = wkList || [];
       const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
 
       ['filterKelas', 'rekapKelas'].forEach(id => {
@@ -1426,14 +1463,14 @@
         const kode = kodeScan.trim();
         let { data: siswa, error: errSiswa } = await db
           .from('siswa')
-          .select('id, nama, kelas')
+          .select('id, nis, nama, kelas, nama_wali, wa_wali')
           .eq('nis', kode)
           .maybeSingle();
 
         if (!siswa) {
           const resNisn = await db
             .from('siswa')
-            .select('id, nama, kelas')
+            .select('id, nis, nama, kelas, nama_wali, wa_wali')
             .eq('nisn', kode)
             .maybeSingle();
           siswa = resNisn.data;
@@ -1494,7 +1531,12 @@
               }
             }
             bunyiBeep();
-            tampilkanStatus(`MASUK: ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB${infoPoin}.`, 'success');
+            const pesanWaScan = buatTeksNotifScanWali(siswa, 'MASUK', statusKehadiran, wib.tanggalTeks, wib.jam24.slice(0, 5));
+            tampilkanStatus(
+              `MASUK: ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB${infoPoin}.`,
+              'success',
+              siswa.wa_wali ? { nomor: siswa.wa_wali, pesan: pesanWaScan, label: 'Kirim Info ke WA Wali Murid' } : null
+            );
             muatLogHariIni();
           }
         } else {
@@ -1524,7 +1566,12 @@
             tampilkanStatus('Gagal mencatat pulang: ' + errPulang.message, 'error');
           } else {
             bunyiBeep();
-            tampilkanStatus(`PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`, 'info-pulang');
+            const pesanWaPulang = buatTeksNotifScanWali(siswa, 'PULANG', 'Pulang', wib.tanggalTeks, wib.jam24.slice(0, 5));
+            tampilkanStatus(
+              `PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`,
+              'info-pulang',
+              siswa.wa_wali ? { nomor: siswa.wa_wali, pesan: pesanWaPulang, label: 'Kirim Info Pulang ke WA Wali' } : null
+            );
             muatLogHariIni();
           }
         }
@@ -1535,10 +1582,45 @@
       }
     }
 
-    function tampilkanStatus(pesan, tipe) {
+    function normalisasiNomorWa(nomor) {
+      if (!nomor) return '';
+      let clean = String(nomor).replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      return clean;
+    }
+
+    function buatTeksNotifScanWali(siswa, jenisScan, statusKehadiran, tanggalTeks, jamStr) {
+      const sapaan = siswa.nama_wali ? `Yth. ${siswa.nama_wali}` : `Yth. Bapak/Ibu Wali Murid dari *${siswa.nama}*`;
+      if (jenisScan === 'PULANG') {
+        return `${sapaan},\n\nKami informasikan bahwa ananda *${siswa.nama}* (Kelas *${siswa.kelas}*) telah melakukan *ABSEN PULANG* dari *SMK NU 1 Kedungpring* pada:\n• Hari/Tanggal: ${tanggalTeks}\n• Pukul: ${jamStr} WIB\n\nTerima kasih.`;
+      }
+      const ketStatus = statusKehadiran === 'Terlambat'
+        ? `*TERLAMBAT* (melewati batas pukul 07.00 WIB)`
+        : `*HADIR TEPAT WAKTU*`;
+      return `${sapaan},\n\nKami informasikan bahwa ananda *${siswa.nama}* (Kelas *${siswa.kelas}*) telah melakukan *ABSEN MASUK* di *SMK NU 1 Kedungpring* pada:\n• Hari/Tanggal: ${tanggalTeks}\n• Pukul: ${jamStr} WIB\n• Status: ${ketStatus}\n\nTerima kasih atas perhatian Bapak/Ibu.`;
+    }
+
+    function tampilkanStatus(pesan, tipe, waOpt = null) {
       const box = document.getElementById('statusBox');
-      box.textContent = pesan;
       box.className = `status-box ${tipe}`;
+      box.innerHTML = '';
+      const span = document.createElement('div');
+      span.textContent = pesan;
+      box.appendChild(span);
+
+      if (waOpt && waOpt.nomor) {
+        const waClean = normalisasiNomorWa(waOpt.nomor);
+        if (waClean) {
+          const link = document.createElement('a');
+          link.href = `https://wa.me/${waClean}?text=${encodeURIComponent(waOpt.pesan)}`;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'wa-btn';
+          link.style.marginTop = '8px';
+          link.textContent = waOpt.label || 'Kirim Notifikasi WA';
+          box.appendChild(link);
+        }
+      }
     }
 
     async function muatLogHariIni() {
@@ -1587,6 +1669,7 @@
       document.getElementById('filterBulanan').style.display = periode === 'BULANAN' ? 'inline-block' : 'none';
       document.getElementById('filterSemester').style.display = periode === 'SEMESTER' ? 'inline-block' : 'none';
       document.getElementById('rekapStatus').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+      document.getElementById('btnKirimWaWaliKelas').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
 
       muatRekapSesuaiPeriode();
     }
@@ -1655,9 +1738,12 @@
           const l = mapLog.get(s.id);
           const isIzinSakit = l && (l.status === 'Izin' || l.status === 'Sakit');
           return {
+            id: s.id,
             nis: s.nis,
             nama: s.nama,
             kelas: s.kelas,
+            nama_wali: s.nama_wali || '',
+            wa_wali: s.wa_wali || '',
             masuk: (l && l.waktu_masuk && !isIzinSakit) ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-',
             pulang: (l && l.waktu_pulang && !isIzinSakit) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-',
             status: l ? l.status : 'Tidak Masuk'
@@ -1727,20 +1813,25 @@
         if (listTidakMasuk.length === 0) {
           chipContainer.innerHTML = '<span style="color:#166534; font-size:13px; font-weight:600;">Semua siswa tercatat hadir atau memiliki keterangan izin/sakit!</span>';
         } else {
-          chipContainer.innerHTML = listTidakMasuk.map(s =>
-            `<div class="absent-chip"><strong>${s.nama}</strong> (${s.kelas})</div>`
-          ).join('');
+          chipContainer.innerHTML = listTidakMasuk.map(s => {
+            const escNis = String(s.nis).replace(/'/g, "\\'");
+            const hasWa = normalisasiNomorWa(s.wa_wali);
+            return `<div class="absent-chip" style="display:inline-flex; align-items:center; gap:6px;">
+              <span><strong>${s.nama}</strong> (${s.kelas})</span>
+              <button type="button" onclick="kirimWaWaliMurid('${escNis}')" style="background:${hasWa ? '#16a34a' : '#64748b'}; color:#fff; border:none; border-radius:5px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;" title="${hasWa ? 'Kirim WA ke ' + s.wa_wali : 'No. WA wali belum diisi (buka WA manual)'}">WA Wali</button>
+            </div>`;
+          }).join('');
         }
 
         thead.innerHTML = `
           <tr>
-            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
+            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Notifikasi WA Wali</th>
           </tr>
         `;
 
         const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
         if (hasil.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
           return;
         }
 
@@ -1751,6 +1842,11 @@
           if (r.status === 'Izin') badgeClass = 'badge-izin';
           if (r.status === 'Sakit') badgeClass = 'badge-sakit';
 
+          const escNis = String(r.nis).replace(/'/g, "\\'");
+          const waClean = normalisasiNomorWa(r.wa_wali);
+          const btnColor = waClean ? '#16a34a' : '#94a3b8';
+          const labelBtn = waClean ? 'Kirim WA' : 'WA (No. Kosong)';
+
           return `
             <tr>
               <td>${i + 1}</td>
@@ -1760,6 +1856,9 @@
               <td>${r.masuk}</td>
               <td>${r.pulang}</td>
               <td><span class="badge ${badgeClass}">${r.status}</span></td>
+              <td>
+                <button type="button" class="wa-btn" style="border:none; cursor:pointer; background:${btnColor};" onclick="kirimWaWaliMurid('${escNis}')" title="${waClean ? 'Wali: ' + (r.nama_wali || '-') + ' (' + r.wa_wali + ')' : 'Nomor WA wali murid belum diisi di Admin Panel'}">${labelBtn}</button>
+              </td>
             </tr>
           `;
         }).join('');
@@ -1838,6 +1937,192 @@
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    }
+
+    function formatTanggalIndo(isoDate) {
+      if (!isoDate) return dapatkanWaktuWIB().tanggalTeks;
+      const dt = new Date(isoDate + 'T00:00:00');
+      return dt.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+
+    function buatPesanWaWaliMurid(r, tanggalIndo) {
+      const sapaan = r.nama_wali ? `Yth. ${r.nama_wali}` : `Yth. Bapak/Ibu Wali Murid dari *${r.nama}*`;
+      let rincian = '';
+      if (r.status === 'Hadir') {
+        rincian = `Ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *HADIR TEPAT WAKTU* di *SMK NU 1 Kedungpring* pada ${tanggalIndo}:\n• Jam Masuk: ${r.masuk}\n• Jam Pulang: ${r.pulang}`;
+      } else if (r.status === 'Terlambat') {
+        rincian = `Kami informasikan bahwa ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *TERLAMBAT* hadir di *SMK NU 1 Kedungpring* pada ${tanggalIndo}:\n• Jam Masuk: ${r.masuk} (batas masuk pukul 07.00 WIB)\n• Jam Pulang: ${r.pulang}\n\nMohon kerja sama Bapak/Ibu untuk mengingatkan ananda agar berangkat lebih awal.`;
+      } else if (r.status === 'Izin' || r.status === 'Sakit') {
+        rincian = `Kami informasikan bahwa ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat berstatus *${r.status.toUpperCase()}* pada ${tanggalIndo} di *SMK NU 1 Kedungpring*.`;
+      } else {
+        rincian = `Kami informasikan bahwa hingga saat ini ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *BELUM HADIR / TANPA KETERANGAN* di *SMK NU 1 Kedungpring* pada ${tanggalIndo}.\n\nMohon konfirmasi dari Bapak/Ibu apabila ananda berhalangan hadir (Sakit/Izin).`;
+      }
+      return `${sapaan},\n\n${rincian}\n\nTerima kasih.\n_Admin Presensi SMK NU 1 Kedungpring_`;
+    }
+
+    function kirimWaWaliMurid(nis) {
+      const r = dataRekapTerolah.find(item => String(item.nis) === String(nis));
+      if (!r) return alert('Data siswa tidak ditemukan.');
+
+      const tglIso = document.getElementById('filterHarian').value;
+      const tanggalIndo = formatTanggalIndo(tglIso);
+      const pesan = buatPesanWaWaliMurid(r, tanggalIndo);
+      const waClean = normalisasiNomorWa(r.wa_wali);
+
+      if (waClean) {
+        window.open(`https://wa.me/${waClean}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+      } else {
+        const lanjut = confirm(
+          `Nomor WhatsApp wali murid untuk ${r.nama} belum diisi di Admin Panel.\n\nKlik OK untuk membuka WhatsApp dan memilih kontak secara manual, atau Batal untuk mengisi nomor WA di Admin Panel terlebih dahulu.`
+        );
+        if (lanjut) {
+          window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+        }
+      }
+    }
+
+    function buatDataRekapKelasWa(namaKelas, tglIso) {
+      const listKelas = dataRekapTerolah.filter(r => r.kelas === namaKelas);
+      const wk = semuaWaliKelas.find(w => w.kelas === namaKelas);
+      const tanggalIndo = formatTanggalIndo(tglIso);
+
+      const hadir = listKelas.filter(r => r.status === 'Hadir');
+      const terlambat = listKelas.filter(r => r.status === 'Terlambat');
+      const izinSakit = listKelas.filter(r => r.status === 'Izin' || r.status === 'Sakit');
+      const alpa = listKelas.filter(r => r.status === 'Tidak Masuk');
+
+      const sapaanWk = wk && wk.nama_walikelas
+        ? `Yth. Bapak/Ibu *${wk.nama_walikelas}* (Wali Kelas *${namaKelas}*),`
+        : `Yth. Bapak/Ibu Wali Kelas *${namaKelas}*,`;
+
+      const teksTerlambat = terlambat.length === 0
+        ? '- Nihil'
+        : terlambat.map((s, idx) => `${idx + 1}. ${s.nama} (${s.masuk})`).join('\n');
+
+      const teksIzinSakit = izinSakit.length === 0
+        ? '- Nihil'
+        : izinSakit.map((s, idx) => `${idx + 1}. ${s.nama} (${s.status})`).join('\n');
+
+      const teksAlpa = alpa.length === 0
+        ? '- Nihil'
+        : alpa.map((s, idx) => `${idx + 1}. ${s.nama}`).join('\n');
+
+      const teks = [
+        `*REKAP PRESENSI HARIAN - SMK NU 1 KEDUNGPRING*`,
+        `${sapaanWk}`,
+        `Berikut laporan kehadiran siswa kelas *${namaKelas}* pada *${tanggalIndo}*:`,
+        ``,
+        `*Ringkasan Kehadiran (${listKelas.length} Siswa):*`,
+        `• Hadir Tepat Waktu: ${hadir.length} siswa`,
+        `• Terlambat (>07.00): ${terlambat.length} siswa`,
+        `• Izin / Sakit: ${izinSakit.length} siswa`,
+        `• Belum Hadir / Alpa: ${alpa.length} siswa`,
+        ``,
+        `*Siswa Terlambat:*`,
+        teksTerlambat,
+        ``,
+        `*Siswa Izin / Sakit:*`,
+        teksIzinSakit,
+        ``,
+        `*Siswa Belum Hadir / Alpa:*`,
+        teksAlpa,
+        ``,
+        `Terima kasih.`
+      ].join('\n');
+
+      return {
+        kelas: namaKelas,
+        wk,
+        waClean: wk ? normalisasiNomorWa(wk.no_wa) : '',
+        ringkasan: { total: listKelas.length, hadir: hadir.length, terlambat: terlambat.length, izinSakit: izinSakit.length, alpa: alpa.length },
+        teks
+      };
+    }
+
+    function kirimRekapWaWaliKelas() {
+      if (periodeRekap !== 'HARIAN') {
+        alert('Fitur kirim rekap WhatsApp wali kelas tersedia pada mode Rekap Harian.');
+        return;
+      }
+
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const tglIso = document.getElementById('filterHarian').value;
+
+      if (filterKelas !== 'SEMUA') {
+        const info = buatDataRekapKelasWa(filterKelas, tglIso);
+        if (info.waClean) {
+          window.open(`https://wa.me/${info.waClean}?text=${encodeURIComponent(info.teks)}`, '_blank', 'noopener');
+          return;
+        }
+      }
+
+      // Jika filter "Semua Kelas" atau nomor WA wali kelas belum diisi, tampilkan daftar kirim per kelas
+      const daftarKelas = filterKelas === 'SEMUA'
+        ? [...new Set(semuaSiswa.map(s => s.kelas))]
+        : [filterKelas];
+
+      const tanggalIndo = formatTanggalIndo(tglIso);
+      document.getElementById('subModalWaWaliKelas').textContent =
+        `Tanggal: ${tanggalIndo} • Klik "Kirim WA" untuk mengirim laporan kelas ke WhatsApp Wali Kelas.`;
+
+      const tbody = document.getElementById('tabelModalWaWaliKelas');
+      if (daftarKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">Belum ada data kelas.</td></tr>';
+      } else {
+        tbody.innerHTML = daftarKelas.map((kls, idx) => {
+          const info = buatDataRekapKelasWa(kls, tglIso);
+          const namaWk = info.wk ? info.wk.nama_walikelas : '<span style="color:#dc2626;">Wali kelas belum diatur</span>';
+          const noWaTeks = info.wk && info.wk.no_wa
+            ? `<span style="color:#0f766e; font-family:monospace;">${info.wk.no_wa}</span>`
+            : `<span style="color:#b45309; font-size:11.5px;">No. WA kosong (buka WA manual)</span>`;
+          const waHref = info.waClean
+            ? `https://wa.me/${info.waClean}?text=${encodeURIComponent(info.teks)}`
+            : `https://wa.me/?text=${encodeURIComponent(info.teks)}`;
+
+          return `
+            <tr>
+              <td><strong>${kls}</strong></td>
+              <td>
+                <div><strong>${namaWk}</strong></div>
+                <div>${noWaTeks}</div>
+              </td>
+              <td style="font-size:12px;">
+                Hadir: <strong>${info.ringkasan.hadir}</strong> •
+                Telat: <strong>${info.ringkasan.terlambat}</strong> •
+                Izin/Sakit: <strong>${info.ringkasan.izinSakit}</strong> •
+                Alpa: <strong style="color:#dc2626;">${info.ringkasan.alpa}</strong>
+              </td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <a href="${waHref}" target="_blank" rel="noopener" class="wa-btn">Kirim WA</a>
+                  <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="salinRekapKelasWa('${kls.replace(/'/g, "\\'")}', this)">Salin Teks</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('modalWaWaliKelas').style.display = 'flex';
+    }
+
+    function tutupModalWaWaliKelas() {
+      document.getElementById('modalWaWaliKelas').style.display = 'none';
+    }
+
+    async function salinRekapKelasWa(namaKelas, btnEl) {
+      const tglIso = document.getElementById('filterHarian').value;
+      const info = buatDataRekapKelasWa(namaKelas, tglIso);
+      try {
+        await navigator.clipboard.writeText(info.teks);
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Tersalin!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1500);
+      } catch (e) {
+        alert('Gagal menyalin otomatis. Silakan gunakan tombol Kirim WA.');
+      }
     }
 
     // =========================================================================

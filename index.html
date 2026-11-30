@@ -467,33 +467,44 @@
     async function mulaiKamera() {
       const btnStart = document.getElementById('btnStart');
       const btnStop = document.getElementById('btnStop');
-      const selectCam = document.getElementById('pilihKamera');
+      const statusBox = document.getElementById('statusBox');
 
       try {
+        statusBox.style.display = 'none';
         btnStart.textContent = 'Membuka kamera...';
         btnStart.disabled = true;
 
-        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        if (html5QrCode && html5QrCode.isScanning) {
+          await html5QrCode.stop();
+        }
+        html5QrCode = new Html5Qrcode("reader");
 
-        // Deteksi daftar kamera yang tersedia di perangkat
-        const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || cameras.length === 0) {
-          throw new Error('Tidak ada kamera terdeteksi di perangkat ini.');
+        // Coba buka kamera belakang HP terlebih dahulu
+        try {
+          await html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => prosesPresensi(decodedText),
+            () => {}
+          );
+        } catch (errBelakang) {
+          // Jika dibuka di laptop (tidak ada kamera belakang), otomatis pakai kamera depan
+          await html5QrCode.start(
+            { facingMode: "user" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => prosesPresensi(decodedText),
+            () => {}
+          );
         }
 
-        // Pilih kamera belakang jika tersedia, jika tidak pakai kamera pertama (laptop)
-        let cameraId = cameras[0].id;
-        const backCam = cameras.find(c => c.label.toLowerCase().includes('back') || c.label.toLowerCase().includes('belakang'));
-        if (backCam) cameraId = backCam.id;
-
-        if (cameras.length > 1) {
-          selectCam.innerHTML = cameras.map(c => `<option value="${c.id}" ${c.id === cameraId ? 'selected' : ''}>${c.label || 'Kamera'}</option>`).join('');
-          selectCam.style.display = 'block';
-          selectCam.onchange = async () => {
-            await hentikanKamera();
-            mulaiKameraDenganId(selectCam.value);
-          };
-        }
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'block';
+      } catch (err) {
+        btnStart.textContent = 'Aktifkan Kamera QR';
+        btnStart.disabled = false;
+        tampilkanStatus('Kamera sedang dipakai aplikasi lain atau izin ditolak. Tutup aplikasi lain/refresh halaman lalu coba lagi.', 'error');
+      }
+    }
 
         await mulaiKameraDenganId(cameraId);
       } catch (err) {

@@ -136,6 +136,8 @@
     .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
     .badge-hadir { background: #dcfce7; color: #166534; }
     .badge-terlambat { background: #fef9c3; color: #854d0e; }
+    .badge-izin { background: #e0f2fe; color: #075985; }
+    .badge-sakit { background: #f3e8ff; color: #6b21a8; }
     .badge-belum { background: #fee2e2; color: #991b1b; }
 
     .absent-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px; margin-top: 20px; }
@@ -382,7 +384,9 @@
             <option value="SEMUA">Semua Status</option>
             <option value="Hadir">Hadir Tepat Waktu</option>
             <option value="Terlambat">Terlambat</option>
-            <option value="Tidak Masuk">Tidak Masuk</option>
+            <option value="Izin">Izin</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Tidak Masuk">Tidak Masuk (Alpa)</option>
           </select>
         </div>
         <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
@@ -400,11 +404,11 @@
         <div class="stat-val" id="statVal2">0</div>
       </div>
       <div class="stat-card blue">
-        <div class="stat-label" id="lblStat3">SUDAH PULANG</div>
+        <div class="stat-label" id="lblStat3">IZIN / SAKIT</div>
         <div class="stat-val" id="statVal3">0</div>
       </div>
       <div class="stat-card danger">
-        <div class="stat-label" id="lblStat4">TIDAK MASUK</div>
+        <div class="stat-label" id="lblStat4">TIDAK MASUK (ALPA)</div>
         <div class="stat-val" id="statVal4">0</div>
       </div>
     </div>
@@ -532,6 +536,36 @@
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Input Siswa Izin / Sakit -->
+      <div class="panel-box">
+        <h3>Input Siswa Izin / Sakit</h3>
+        <form id="formIzinSiswa" class="grid-form">
+          <div>
+            <label style="font-size:12px; font-weight:600;">Tanggal</label>
+            <input type="date" id="izinTanggal" style="width:100%;" required>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Pilih Siswa</label>
+            <select id="izinSiswaSelect" style="width:100%;" required>
+              <option value="">-- Pilih Siswa --</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Keterangan Status</label>
+            <select id="izinStatusSelect" style="width:100%;" required>
+              <option value="Izin">Izin</option>
+              <option value="Sakit">Sakit</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Alasan / Catatan (Opsional)</label>
+            <input type="text" id="izinCatatan" placeholder="Contoh: Acara keluarga / Demam" style="width:100%;">
+          </div>
+          <button type="submit" class="btn" id="btnSimpanIzin">Simpan Izin/Sakit</button>
+        </form>
+        <p id="statusIzinSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
       </div>
 
       <!-- Kelola Log Presensi Hari Ini -->
@@ -905,12 +939,17 @@
       }
 
       container.innerHTML = data.map(item => {
+        const isIzinSakit = item.status === 'Izin' || item.status === 'Sakit';
         const infoPulang = item.waktu_pulang ? ` | Pulang ${item.waktu_pulang.slice(0, 5)}` : '';
+        const teksKanan = isIzinSakit
+          ? `${item.status.toUpperCase()}`
+          : `Masuk ${(item.waktu_masuk || '00:00').slice(0, 5)}${infoPulang} WIB`;
+        const warnaTeks = isIzinSakit ? '#0284c7' : (item.status === 'Terlambat' ? '#b45309' : '#0f766e');
         return `
           <div class="log-item">
             <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
-            <span style="color:${item.status === 'Terlambat' ? '#b45309' : '#0f766e'}; font-weight:600; text-align:right;">
-              Masuk ${item.waktu_masuk.slice(0, 5)}${infoPulang} WIB
+            <span style="color:${warnaTeks}; font-weight:600; text-align:right;">
+              ${teksKanan}
             </span>
           </div>
         `;
@@ -996,12 +1035,13 @@
 
         dataRekapTerolah = semuaSiswa.map(s => {
           const l = mapLog.get(s.id);
+          const isIzinSakit = l && (l.status === 'Izin' || l.status === 'Sakit');
           return {
             nis: s.nis,
             nama: s.nama,
             kelas: s.kelas,
-            masuk: l ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-',
-            pulang: (l && l.waktu_pulang) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-',
+            masuk: (l && l.waktu_masuk && !isIzinSakit) ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+            pulang: (l && l.waktu_pulang && !isIzinSakit) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-',
             status: l ? l.status : 'Tidak Masuk'
           };
         });
@@ -1013,9 +1053,12 @@
           const logSiswa = daftarLog.filter(l => l.siswa_id === s.id);
           const jmlHadirTepat = logSiswa.filter(l => l.status === 'Hadir').length;
           const jmlTerlambat = logSiswa.filter(l => l.status === 'Terlambat').length;
-          const totalMasuk = logSiswa.length;
-          const jmlTidakMasuk = Math.max(0, totalHariEfektif - totalMasuk);
-          const persen = totalHariEfektif > 0 ? Math.round((totalMasuk / totalHariEfektif) * 100) : 0;
+          const jmlIzin = logSiswa.filter(l => l.status === 'Izin').length;
+          const jmlSakit = logSiswa.filter(l => l.status === 'Sakit').length;
+          const totalTercatat = logSiswa.length;
+          const totalHadirFisik = jmlHadirTepat + jmlTerlambat;
+          const jmlTidakMasuk = Math.max(0, totalHariEfektif - totalTercatat);
+          const persen = totalHariEfektif > 0 ? Math.round((totalHadirFisik / totalHariEfektif) * 100) : 0;
 
           return {
             nis: s.nis,
@@ -1024,6 +1067,8 @@
             hariEfektif: totalHariEfektif,
             hadirTepat: jmlHadirTepat,
             terlambat: jmlTerlambat,
+            izin: jmlIzin,
+            sakit: jmlSakit,
             tidakMasuk: jmlTidakMasuk,
             persentase: persen
           };
@@ -1045,24 +1090,24 @@
       if (periodeRekap === 'HARIAN') {
         const listHadir = perKelas.filter(r => r.status === 'Hadir');
         const listTerlambat = perKelas.filter(r => r.status === 'Terlambat');
-        const listPulang = perKelas.filter(r => r.pulang !== '-');
+        const listIzinSakit = perKelas.filter(r => r.status === 'Izin' || r.status === 'Sakit');
         const listTidakMasuk = perKelas.filter(r => r.status === 'Tidak Masuk');
 
         document.getElementById('lblStat1').textContent = 'HADIR TEPAT WAKTU';
         document.getElementById('statVal1').textContent = listHadir.length;
         document.getElementById('lblStat2').textContent = 'TERLAMBAT (>07:00)';
         document.getElementById('statVal2').textContent = listTerlambat.length;
-        document.getElementById('lblStat3').textContent = 'SUDAH PULANG';
-        document.getElementById('statVal3').textContent = listPulang.length;
-        document.getElementById('lblStat4').textContent = 'TIDAK MASUK';
+        document.getElementById('lblStat3').textContent = 'IZIN / SAKIT';
+        document.getElementById('statVal3').textContent = listIzinSakit.length;
+        document.getElementById('lblStat4').textContent = 'TIDAK MASUK (ALPA)';
         document.getElementById('statVal4').textContent = listTidakMasuk.length;
 
         panelTidakMasuk.style.display = 'block';
         document.getElementById('judulTidakMasuk').textContent =
-          `Daftar Siswa Tidak Masuk / Belum Absen (${listTidakMasuk.length} Siswa)`;
+          `Daftar Siswa Tidak Masuk Tanpa Keterangan / Belum Absen (${listTidakMasuk.length} Siswa)`;
         const chipContainer = document.getElementById('listChipTidakMasuk');
         if (listTidakMasuk.length === 0) {
-          chipContainer.innerHTML = '<span style="color:#166534; font-size:13px; font-weight:600;">Semua siswa hadir hari ini!</span>';
+          chipContainer.innerHTML = '<span style="color:#166534; font-size:13px; font-weight:600;">Semua siswa tercatat hadir atau memiliki keterangan izin/sakit!</span>';
         } else {
           chipContainer.innerHTML = listTidakMasuk.map(s =>
             `<div class="absent-chip"><strong>${s.nama}</strong> (${s.kelas})</div>`
@@ -1085,6 +1130,8 @@
           let badgeClass = 'badge-belum';
           if (r.status === 'Hadir') badgeClass = 'badge-hadir';
           if (r.status === 'Terlambat') badgeClass = 'badge-terlambat';
+          if (r.status === 'Izin') badgeClass = 'badge-izin';
+          if (r.status === 'Sakit') badgeClass = 'badge-sakit';
 
           return `
             <tr>
@@ -1103,27 +1150,27 @@
 
         const totalHadir = perKelas.reduce((acc, r) => acc + r.hadirTepat, 0);
         const totalTerlambat = perKelas.reduce((acc, r) => acc + r.terlambat, 0);
+        const totalIzinSakit = perKelas.reduce((acc, r) => acc + r.izin + r.sakit, 0);
         const totalAlpa = perKelas.reduce((acc, r) => acc + r.tidakMasuk, 0);
-        const hariEfektif = perKelas.length > 0 ? perKelas[0].hariEfektif : 0;
 
         document.getElementById('lblStat1').textContent = 'TOTAL HADIR (HARI)';
         document.getElementById('statVal1').textContent = totalHadir;
         document.getElementById('lblStat2').textContent = 'TOTAL TERLAMBAT';
         document.getElementById('statVal2').textContent = totalTerlambat;
-        document.getElementById('lblStat3').textContent = 'HARI EFEKTIF AKTIF';
-        document.getElementById('statVal3').textContent = hariEfektif;
-        document.getElementById('lblStat4').textContent = 'TOTAL TIDAK MASUK';
+        document.getElementById('lblStat3').textContent = 'TOTAL IZIN / SAKIT';
+        document.getElementById('statVal3').textContent = totalIzinSakit;
+        document.getElementById('lblStat4').textContent = 'TOTAL ALPA';
         document.getElementById('statVal4').textContent = totalAlpa;
 
         thead.innerHTML = `
           <tr>
             <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
-            <th>Hadir Tepat</th><th>Terlambat</th><th>Tidak Masuk</th><th>Kehadiran (%)</th>
+            <th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Kehadiran (%)</th>
           </tr>
         `;
 
         if (perKelas.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada data siswa pada kelas ini.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" style="color:#64748b;">Tidak ada data siswa pada kelas ini.</td></tr>';
           return;
         }
 
@@ -1133,9 +1180,11 @@
             <td style="font-family:monospace;">${r.nis}</td>
             <td><strong>${r.nama}</strong></td>
             <td>${r.kelas}</td>
-            <td><span class="badge badge-hadir">${r.hadirTepat} hari</span></td>
-            <td><span class="badge badge-terlambat">${r.terlambat} hari</span></td>
-            <td><span class="badge badge-belum">${r.tidakMasuk} hari</span></td>
+            <td><span class="badge badge-hadir">${r.hadirTepat}</span></td>
+            <td><span class="badge badge-terlambat">${r.terlambat}</span></td>
+            <td><span class="badge badge-izin">${r.izin}</span></td>
+            <td><span class="badge badge-sakit">${r.sakit}</span></td>
+            <td><span class="badge badge-belum">${r.tidakMasuk}</span></td>
             <td><strong>${r.persentase}%</strong></td>
           </tr>
         `).join('');
@@ -1158,9 +1207,9 @@
           csvRows.push(`${i + 1},"${rentang.mulai}","${r.nis}","${r.nama}","${r.kelas}","${r.masuk}","${r.pulang}","${r.status}"`);
         });
       } else {
-        csvRows.push('No,Periode,NIS,Nama Siswa,Kelas,Hari Efektif,Hadir Tepat Waktu,Terlambat,Tidak Masuk,Persentase Kehadiran');
+        csvRows.push('No,Periode,NIS,Nama Siswa,Kelas,Hari Efektif,Hadir Tepat Waktu,Terlambat,Izin,Sakit,Tidak Masuk (Alpa),Persentase Kehadiran');
         perKelas.forEach((r, i) => {
-          csvRows.push(`${i + 1},"${rentang.label}","${r.nis}","${r.nama}","${r.kelas}",${r.hariEfektif},${r.hadirTepat},${r.terlambat},${r.tidakMasuk},"${r.persentase}%"`);
+          csvRows.push(`${i + 1},"${rentang.label}","${r.nis}","${r.nama}","${r.kelas}",${r.hariEfektif},${r.hadirTepat},${r.terlambat},${r.izin},${r.sakit},${r.tidakMasuk},"${r.persentase}%"`);
         });
       }
 
@@ -1409,6 +1458,10 @@
 
     async function muatTabelAdmin() {
       await muatDataMasterSiswa();
+      document.getElementById('izinTanggal').value = dapatkanWaktuWIB().tanggalISO;
+      const selIzin = document.getElementById('izinSiswaSelect');
+      selIzin.innerHTML = '<option value="">-- Pilih Siswa --</option>' +
+        semuaSiswa.map(s => `<option value="${s.id}">${s.nama} (${s.kelas})</option>`).join('');
       const tbodySiswa = document.getElementById('tabelAdminSiswa');
       tbodySiswa.innerHTML = semuaSiswa.map(s => `
         <tr>
@@ -1444,17 +1497,19 @@
       if (!logs || logs.length === 0) {
         tbodyPresensi.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada catatan presensi hari ini.</td></tr>';
       } else {
-        tbodyPresensi.innerHTML = logs.map(l => `
+        tbodyPresensi.innerHTML = logs.map(l => {
+          const isIzinSakit = l.status === 'Izin' || l.status === 'Sakit';
+          return `
           <tr>
             <td>${l.tanggal}</td>
-            <td>${l.waktu_masuk.slice(0, 5)}</td>
-            <td>${l.waktu_pulang ? l.waktu_pulang.slice(0, 5) : '-'}</td>
+            <td>${(l.waktu_masuk && !isIzinSakit) ? l.waktu_masuk.slice(0, 5) : '-'}</td>
+            <td>${(l.waktu_pulang && !isIzinSakit) ? l.waktu_pulang.slice(0, 5) : '-'}</td>
             <td><strong>${l.siswa.nama}</strong></td>
             <td>${l.siswa.kelas}</td>
-            <td>${l.status}</td>
+            <td><strong>${l.status}</strong></td>
             <td><button class="btn btn-danger" onclick="hapusLogPresensi('${l.id}')">Hapus</button></td>
           </tr>
-        `).join('');
+        `;}).join('');
       }
     }
 
@@ -1522,6 +1577,46 @@
         muatLogHariIni();
       }
     }
+
+    document.getElementById('formIzinSiswa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tanggal = document.getElementById('izinTanggal').value;
+      const siswaId = document.getElementById('izinSiswaSelect').value;
+      const statusVal = document.getElementById('izinStatusSelect').value;
+      const catatan = document.getElementById('izinCatatan').value.trim();
+      const statusEl = document.getElementById('statusIzinSiswa');
+      const btn = document.getElementById('btnSimpanIzin');
+
+      if (!siswaId) return;
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const payload = {
+        siswa_id: siswaId,
+        tanggal: tanggal,
+        waktu_masuk: null,
+        status: statusVal
+      };
+
+      const { error } = await db
+        .from('presensi')
+        .upsert([payload], { onConflict: 'siswa_id,tanggal' });
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Izin/Sakit';
+
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan izin: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        const infoCat = catatan ? ` (${catatan})` : '';
+        statusEl.textContent = `Status ${statusVal}${infoCat} berhasil dicatat untuk tanggal ${tanggal}!`;
+        document.getElementById('izinCatatan').value = '';
+        muatTabelAdmin();
+        muatLogHariIni();
+      }
+    });
 
     // Inisialisasi Awal
     muatLogHariIni();

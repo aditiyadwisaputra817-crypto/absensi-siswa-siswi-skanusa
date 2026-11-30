@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Presensi Digital - SMK NU 1 Kedungpring</title>
-  <!-- Library Supabase, QR Scanner Kamera, dan QR Generator -->
+  <title>Sistem Presensi & Kartu Pelajar - SMK NU 1 Kedungpring</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -12,9 +11,9 @@
     :root {
       --primary: #0f766e;
       --primary-dark: #115e59;
+      --card-blue: #1155cc;
       --blue: #0284c7;
       --danger: #dc2626;
-      --warn: #d97706;
       --bg: #f1f5f9;
       --text: #1e293b;
     }
@@ -24,32 +23,31 @@
 
     /* Header Jam WIB */
     .header-wib {
-      max-width: 1100px; margin: 0 auto 14px auto;
+      max-width: 1120px; margin: 0 auto 14px auto;
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff; padding: 16px 22px; border-radius: 14px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
     }
-    .school-title { font-weight: 700; font-size: 18px; letter-spacing: 0.3px; }
+    .school-title { font-weight: 700; font-size: 18px; }
     .school-sub { font-size: 12.5px; opacity: 0.9; margin-top: 2px; }
     .clock-box { text-align: right; }
-    .clock-time { font-size: 22px; font-weight: 700; font-family: monospace; letter-spacing: 0.5px; }
+    .clock-time { font-size: 22px; font-weight: 700; font-family: monospace; }
     .clock-date { font-size: 12px; opacity: 0.9; }
 
     /* Navigasi Tab Utama */
     .nav-tabs {
-      max-width: 1100px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
+      max-width: 1120px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
       background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
     .tab-btn {
       flex: 1; min-width: 130px; padding: 11px 14px; border: none; border-radius: 8px;
       font-weight: 600; font-size: 14px; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
     }
-    .tab-btn:hover { background: #f8fafc; color: var(--primary); }
     .tab-btn.active { background: var(--primary); color: #fff; }
 
     /* Container Umum */
-    .section { display: none; max-width: 1100px; margin: 0 auto; }
+    .section { display: none; max-width: 1120px; margin: 0 auto; }
     .section.active { display: block; }
     .panel-box {
       background: #fff; padding: 22px; border-radius: 14px;
@@ -57,45 +55,38 @@
     }
     h2, h3 { color: var(--primary); margin-bottom: 14px; }
 
-    /* Form & Tombol */
     input, select {
       padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
     }
     .btn {
       background: var(--primary); color: #fff; border: none; padding: 10px 16px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.15s;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
     }
     .btn:hover { background: var(--primary-dark); }
     .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: #64748b; }
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
 
-    /* Mode Scan Masuk / Pulang */
+    /* TAB 1: SCAN PRESENSI */
     .mode-switch {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
       background: #f1f5f9; padding: 6px; border-radius: 10px; margin-bottom: 16px;
     }
     .mode-btn {
       padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px;
-      cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+      cursor: pointer; background: transparent; color: #64748b;
     }
-    .mode-btn.active-masuk { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15,118,110,0.25); }
-    .mode-btn.active-pulang { background: var(--blue); color: #fff; box-shadow: 0 2px 6px rgba(2,132,199,0.25); }
+    .mode-btn.active-masuk { background: var(--primary); color: #fff; }
+    .mode-btn.active-pulang { background: var(--blue); color: #fff; }
 
-    /* TAB 1: SCAN PRESENSI (MESIN SCANNER + KAMERA HP) */
     .scan-wrapper { max-width: 520px; margin: 0 auto; }
     .scanner-hw-box {
-      background: #f0fdfa; border: 2px solid #99f6e4; border-radius: 12px;
-      padding: 14px; margin-bottom: 16px;
-    }
-    .scanner-hw-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px;
+      background: #f0fdfa; border: 2px solid #99f6e4; border-radius: 12px; padding: 14px; margin-bottom: 16px;
     }
     .pulse-dot {
       display: inline-block; width: 9px; height: 9px; background: #16a34a; border-radius: 50%; margin-right: 6px;
-      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
     }
-    .manual-box { display: flex; gap: 8px; }
+    .manual-box { display: flex; gap: 8px; margin-top: 8px; }
     .manual-box input { flex: 1; border: 1.5px solid var(--primary); font-weight: 600; }
 
     #reader {
@@ -106,7 +97,7 @@
     .cam-controls { display: flex; gap: 8px; margin: 12px 0 16px 0; flex-wrap: wrap; }
     .status-box {
       padding: 14px; border-radius: 10px; text-align: center; font-weight: 600;
-      display: none; margin-bottom: 16px; font-size: 14px; line-height: 1.4;
+      display: none; margin-bottom: 16px; font-size: 14px;
     }
     .success { background: #dcfce7; color: #166534; display: block; }
     .info-pulang { background: #e0f2fe; color: #075985; display: block; }
@@ -116,13 +107,11 @@
     .log-list { margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .log-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; gap: 8px;
+      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px;
     }
 
-    /* TAB 2: REKAP KEHADIRAN MULTI-PERIODE */
-    .period-tabs {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;
-    }
+    /* TAB 2: REKAP MULTI-PERIODE */
+    .period-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
     .period-btn {
       padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
       font-size: 13px; font-weight: 600; cursor: pointer; color: #475569;
@@ -149,10 +138,7 @@
     .badge-terlambat { background: #fef9c3; color: #854d0e; }
     .badge-belum { background: #fee2e2; color: #991b1b; }
 
-    /* Box Khusus Daftar Siswa Tidak Masuk Harian */
-    .absent-box {
-      background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px; margin-top: 20px;
-    }
+    .absent-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px; margin-top: 20px; }
     .absent-box h4 { color: #991b1b; margin-bottom: 10px; font-size: 15px; }
     .absent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .absent-chip {
@@ -160,37 +146,135 @@
       border-radius: 8px; font-size: 12.5px; font-weight: 500;
     }
 
-    /* TAB 3: CETAK KARTU & QR */
-    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-    .id-card {
-      width: 85.6mm; height: 54mm; background: #fff; border-radius: 10px; border: 1px solid #cbd5e1;
-      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid;
+    /* ===================================================================== */
+    /* TAB 3: DESAIN KARTU PELAJAR VERTIKAL (DEPAN & BELAKANG)               */
+    /* Ukuran standar ID Card Portrait: 54mm x 85.6mm                        */
+    /* ===================================================================== */
+    .kartu-pair-list {
+      display: flex; flex-direction: column; gap: 24px; align-items: center;
     }
-    .card-header {
-      background: var(--primary); color: #fff; padding: 8px 14px;
-      display: flex; justify-content: space-between; font-size: 11px; font-weight: 700;
+    .kartu-pair {
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+      page-break-inside: avoid; break-inside: avoid;
     }
-    .card-body { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px; }
-    .student-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: #0f172a; }
-    .student-meta { font-size: 11px; color: #475569; }
-    .student-nis { font-family: monospace; font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 4px; }
-    .qr-wrapper { padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
-    .card-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 4px; font-size: 8.5px; color: #64748b; text-align: center; }
+
+    .kp-card {
+      width: 54mm; height: 85.6mm;
+      background: radial-gradient(circle at 75% 20%, #ffffff 0%, #eef2f7 65%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1; border-radius: 6px;
+      display: flex; overflow: hidden; position: relative;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      font-family: Arial, Helvetica, sans-serif; color: #0f172a;
+    }
+
+    /* Bilah Biru Vertikal di Sisi Kiri (Sama Depan & Belakang) */
+    .kp-sidebar {
+      width: 12.2mm; height: 100%; background: #1155cc; color: #ffffff;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 3mm 0.8mm; flex-shrink: 0;
+    }
+    .kp-vertical-text {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      flex: 1; text-align: center; overflow: hidden;
+    }
+    .kp-school-name {
+      font-size: 10.5pt; font-weight: 900; letter-spacing: 0.4px; line-height: 1.05; white-space: nowrap;
+    }
+    .kp-school-addr {
+      font-size: 4.1pt; font-weight: 400; line-height: 1.25; margin-top: 0.8mm; max-height: 64mm;
+    }
+    .kp-logo-box {
+      width: 9mm; height: 9mm; border-radius: 50%; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 1.5mm;
+      border: 0.4mm solid rgba(255,255,255,0.6);
+    }
+    .kp-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+    .kp-logo-placeholder { font-size: 4.5pt; font-weight: 800; color: #1155cc; text-align: center; line-height: 1; }
+
+    /* Area Konten Sisi Depan */
+    .kp-front-main {
+      flex: 1; padding: 3.5mm 2.5mm 2.5mm 2.5mm;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .kp-photo-frame {
+      width: 22mm; height: 27mm; background: #1155cc; border: 0.4mm solid #94a3b8;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .kp-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .kp-photo-empty { color: #fff; font-size: 6pt; text-align: center; padding: 2mm; }
+
+    .kp-student-title {
+      font-size: 7.2pt; font-weight: 800; text-align: center; text-transform: uppercase;
+      margin-top: 1.5mm; line-height: 1.15; color: #000;
+    }
+
+    .kp-bio-table {
+      width: 100%; border-collapse: collapse; font-size: 5.5pt; font-weight: 700; margin-top: 1mm;
+    }
+    .kp-bio-table td {
+      padding: 0.45mm 0; border: none; vertical-align: top; color: #0f172a; line-height: 1.15;
+    }
+    .kp-bio-label { width: 11.5mm; }
+    .kp-bio-sep { width: 1.8mm; }
+
+    .kp-sign-area {
+      width: 100%; text-align: center; margin-top: 1mm; position: relative;
+    }
+    .kp-sign-role { font-size: 5pt; font-weight: 700; margin-bottom: 0.5mm; }
+    .kp-sign-img-wrap {
+      height: 7.5mm; display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .kp-sign-img-wrap img { max-height: 8.5mm; max-width: 26mm; object-fit: contain; }
+    .kp-sign-name {
+      font-size: 5.1pt; font-weight: 800; color: #000; white-space: nowrap;
+    }
+
+    /* Area Konten Sisi Belakang (Janji Pelajar Vertikal + QR Code) */
+    .kp-back-main {
+      flex: 1; padding: 2.5mm 2mm; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; position: relative;
+    }
+    .kp-janji-wrap {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      height: 61mm; width: 100%; display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start; padding: 1mm 0;
+    }
+    .kp-janji-title {
+      font-size: 9pt; font-weight: 900; letter-spacing: 0.4px; margin-left: 1.8mm; align-self: center;
+    }
+    .kp-janji-list {
+      font-size: 5pt; font-weight: 700; line-height: 1.48; color: #0f172a;
+    }
+    .kp-janji-item { margin-left: 1.2mm; }
+
+    .kp-qr-bottom {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      border-top: 0.3mm dashed #cbd5e1; padding-top: 1.2mm;
+    }
+    .kp-qr-note { font-size: 4.5pt; color: #334155; font-weight: 700; line-height: 1.2; max-width: 21mm; }
+    .kp-qr-box {
+      background: #fff; padding: 0.8mm; border: 0.3mm solid #94a3b8; border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+    }
 
     /* TAB 4: ADMIN PANEL */
     .login-card { max-width: 400px; margin: 20px auto; background: #fff; padding: 28px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
     .form-group input { width: 100%; }
-    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
 
     /* Pengaturan Cetak PDF Kartu */
     @media print {
       body { background: #fff; padding: 0; }
       .header-wib, .nav-tabs, .panel-box { display: none !important; }
       #tab-kartu { display: block !important; }
-      .card-grid { grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; padding: 10mm 0; }
-      .id-card { border: 1px dashed #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .kartu-pair-list { gap: 6mm; padding: 6mm 0; }
+      .kp-card {
+        box-shadow: none; border: 0.3mm dashed #64748b;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
     }
   </style>
 </head>
@@ -199,7 +283,7 @@
   <!-- HEADER & JAM WIB REAL-TIME -->
   <div class="header-wib">
     <div>
-      <div class="school-title">PRESENSI DIGITAL SISWA</div>
+      <div class="school-title">PRESENSI DIGITAL & KARTU PELAJAR</div>
       <div class="school-sub">SMK NU 1 Kedungpring • Masuk Maks. 07:00 WIB</div>
     </div>
     <div class="clock-box">
@@ -212,7 +296,7 @@
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="bukaTab('scan', this)">Scan Presensi</button>
     <button class="tab-btn" onclick="bukaTab('rekap', this)">Rekap Kehadiran</button>
-    <button class="tab-btn" onclick="bukaTab('kartu', this)">Cetak Kartu & QR</button>
+    <button class="tab-btn" onclick="bukaTab('kartu', this)">Cetak Kartu Pelajar</button>
     <button class="tab-btn" onclick="bukaTab('admin', this)">Admin Panel</button>
   </div>
 
@@ -223,15 +307,13 @@
     <div class="panel-box scan-wrapper">
       <h2 id="judulScan" style="text-align:center;">Scan Absen Masuk</h2>
 
-      <!-- Pilihan Mode Absen Masuk / Absen Pulang -->
       <div class="mode-switch">
         <button type="button" class="mode-btn active-masuk" id="btnModeMasuk" onclick="setModeScan('MASUK')">Absen Masuk</button>
         <button type="button" class="mode-btn" id="btnModePulang" onclick="setModeScan('PULANG')">Absen Pulang</button>
       </div>
 
-      <!-- 1. Jalur Mesin Scanner QR (USB/Bluetooth) & Ketik Manual -->
       <div class="scanner-hw-box">
-        <div class="scanner-hw-header">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
           <span><span class="pulse-dot"></span><strong>Mesin Scanner QR Siap</strong> (USB / Bluetooth)</span>
           <span style="color:#0f766e; font-size:11.5px;">Auto-Enter</span>
         </div>
@@ -243,7 +325,6 @@
 
       <div id="statusBox" class="status-box"></div>
 
-      <!-- 2. Jalur Kamera HP / Laptop (Tetap Dipertahankan) -->
       <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk memindai lewat kamera HP/Laptop</div>
 
       <div class="cam-controls">
@@ -263,7 +344,6 @@
   <!-- TAB 2: REKAP KEHADIRAN (HARIAN, MINGGUAN, BULANAN, SEMESTER) -->
   <!-- ========================================================= -->
   <div id="tab-rekap" class="section">
-    <!-- Pilihan Periode Rekap -->
     <div class="panel-box" style="padding-bottom: 14px;">
       <div class="period-tabs">
         <button class="period-btn active" onclick="setPeriodeRekap('HARIAN', this)">Rekap Harian</button>
@@ -272,16 +352,11 @@
         <button class="period-btn" onclick="setPeriodeRekap('SEMESTER', this)">Rekap Satu Semester</button>
       </div>
 
-      <!-- Kontrol Filter Dinamis Sesuai Periode -->
       <div class="toolbar" style="margin-bottom: 0;">
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <!-- Input Harian -->
           <input type="date" id="filterHarian" onchange="muatRekapSesuaiPeriode()">
-          <!-- Input Mingguan -->
           <input type="week" id="filterMingguan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
-          <!-- Input Bulanan -->
           <input type="month" id="filterBulanan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
-          <!-- Input Semester -->
           <select id="filterSemester" style="display:none;" onchange="muatRekapSesuaiPeriode()"></select>
 
           <select id="rekapKelas" onchange="renderTabelRekap()">
@@ -300,7 +375,6 @@
       <div id="infoRentangTanggal" style="font-size:12.5px; color:#64748b; margin-top:10px;"></div>
     </div>
 
-    <!-- Kartu Ringkasan Statistik -->
     <div class="summary-cards">
       <div class="stat-card">
         <div class="stat-label" id="lblStat1">HADIR TEPAT WAKTU</div>
@@ -320,7 +394,6 @@
       </div>
     </div>
 
-    <!-- Tabel Utama Rekap -->
     <div class="panel-box">
       <div style="overflow-x:auto;">
         <table>
@@ -331,7 +404,6 @@
         </table>
       </div>
 
-      <!-- Daftar Khusus Siswa Yang Tidak Masuk (Tampil Pada Rekap Harian) -->
       <div id="panelTidakMasukHarian" class="absent-box" style="display:none;">
         <h4 id="judulTidakMasuk">Daftar Siswa Tidak Masuk / Belum Absen Hari Ini (0 Siswa)</h4>
         <div id="listChipTidakMasuk" class="absent-chips"></div>
@@ -340,12 +412,15 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 3: GENERATOR KARTU & QR                               -->
+  <!-- TAB 3: CETAK KARTU PELAJAR (DEPAN & BELAKANG)             -->
   <!-- ========================================================= -->
   <div id="tab-kartu" class="section">
     <div class="panel-box">
-      <div class="toolbar" style="margin-bottom:0;">
-        <strong>Generator Kartu & QR Siswa</strong>
+      <div class="toolbar" style="margin-bottom:8px;">
+        <div>
+          <strong>Cetak Kartu Pelajar SMK NU 1 Kedungpring (Depan & Belakang)</strong>
+          <p style="font-size:12px; color:#64748b;">Ukuran standar 5,4 x 8,56 cm • Sisi belakang dilengkapi Janji Pelajar & QR Presensi</p>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <select id="filterKelas" onchange="renderKartu()">
             <option value="SEMUA">Semua Kelas</option>
@@ -355,17 +430,18 @@
         </div>
       </div>
     </div>
-    <div id="cardGrid" class="card-grid">Memuat kartu siswa...</div>
+
+    <div id="cardGrid" class="kartu-pair-list">Memuat kartu siswa...</div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 4: ADMIN PANEL (LOGIN & KELOLA DATA)                  -->
+  <!-- TAB 4: ADMIN PANEL (LOGIN & KELOLA DATA + FOTO KARTU)     -->
   <!-- ========================================================= -->
   <div id="tab-admin" class="section">
     <div id="adminLoginBox" class="login-card">
       <h2 style="text-align:center;">Login Admin</h2>
       <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
-        Masuk untuk mengelola data siswa & menghapus log presensi
+        Masuk untuk mengelola biodata siswa, foto kartu & log presensi
       </p>
       <form id="formLogin">
         <div class="form-group">
@@ -384,34 +460,70 @@
     <div id="adminDashboardBox" style="display:none;">
       <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <strong style="color:var(--primary); font-size:16px;">Panel Pengelola Data</strong>
+          <strong style="color:var(--primary); font-size:16px;">Panel Pengelola Data & Desain Kartu</strong>
           <div id="adminEmailLabel" style="font-size:12px; color:#64748b;"></div>
         </div>
         <button class="btn btn-secondary" onclick="logoutAdmin()">Keluar Admin</button>
       </div>
 
-      <!-- Tambah & Import Siswa -->
+      <!-- Pengaturan Logo Sekolah & TTD Kepala Sekolah -->
       <div class="panel-box">
-        <h3>Tambah & Import Data Siswa</h3>
+        <h3>Aset Desain Kartu (Logo Sekolah & Tanda Tangan Kepsek)</h3>
+        <div class="grid-form">
+          <div>
+            <label style="font-size:12px; font-weight:600;">Upload Logo Sekolah (PNG/JPG)</label>
+            <input type="file" id="uploadLogoSekolah" accept="image/*" style="width:100%;" onchange="uploadAsetTetap(this, 'logo-sekolah.png')">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Upload TTD & Stempel Kepsek (PNG Transparan)</label>
+            <input type="file" id="uploadTtdKepsek" accept="image/*" style="width:100%;" onchange="uploadAsetTetap(this, 'ttd-kepsek.png')">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Nama Kepala Sekolah</label>
+            <input type="text" id="inputNamaKepsek" value="Muhammad Bahtiar Adityas, S.Kom, MM" style="width:100%;" oninput="simpanNamaKepsek(this.value)">
+          </div>
+        </div>
+        <p id="statusAsetKartu" style="font-size:12.5px; color:var(--primary); margin-top:8px; font-weight:600;"></p>
+      </div>
+
+      <!-- Tambah & Import Siswa Lengkap -->
+      <div class="panel-box">
+        <h3>Tambah & Kelola Biodata Siswa</h3>
         <form id="formTambahSiswa" class="grid-form" style="margin-bottom:16px;">
           <div>
-            <label style="font-size:12px; font-weight:600;">NIS / NISN</label>
-            <input type="text" id="baruNis" placeholder="Contoh: 0084995783" style="width:100%;" required>
+            <label style="font-size:12px; font-weight:600;">NIS (Kode Scan QR)</label>
+            <input type="text" id="baruNis" placeholder="Contoh: 3114/090.523" style="width:100%;" required>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">NISN</label>
+            <input type="text" id="baruNisn" placeholder="Contoh: 3115063359" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">NIK</label>
+            <input type="text" id="baruNik" placeholder="Contoh: 3524032901110001" style="width:100%;">
           </div>
           <div>
             <label style="font-size:12px; font-weight:600;">Nama Lengkap</label>
             <input type="text" id="baruNama" placeholder="Nama lengkap siswa" style="width:100%;" required>
           </div>
           <div>
-            <label style="font-size:12px; font-weight:600;">Kelas</label>
-            <input type="text" id="baruKelas" placeholder="Contoh: XII DKV" style="width:100%;" required>
+            <label style="font-size:12px; font-weight:600;">Tempat, Tgl Lahir (T.T.L)</label>
+            <input type="text" id="baruTtl" placeholder="Lamongan 29-01-2011" style="width:100%;">
           </div>
-          <button type="submit" class="btn">Simpan Siswa</button>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Kelas / Jurusan</label>
+            <input type="text" id="baruKelas" placeholder="Contoh: TKJ atau XII DKV" style="width:100%;" required>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Pas Foto Siswa (Opsional)</label>
+            <input type="file" id="baruFoto" accept="image/*" style="width:100%;">
+          </div>
+          <button type="submit" class="btn" id="btnSimpanSiswa">Simpan Siswa</button>
         </form>
 
         <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px dashed #cbd5e1; margin-bottom:16px;">
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
-            Import Massal CSV (Format kolom: <code>nis,nama,kelas</code>)
+            Import Massal CSV (Format: <code>nis,nama,kelas,nisn,nik,ttl</code>)
           </label>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input type="file" id="fileCsv" accept=".csv" style="flex:1;">
@@ -420,18 +532,20 @@
           <p id="statusAdminSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
         </div>
 
-        <div style="overflow-x:auto; max-height:350px;">
+        <div style="overflow-x:auto; max-height:380px;">
           <table>
             <thead>
               <tr>
-                <th>NIS</th>
+                <th>Foto</th>
+                <th>NIS / NISN</th>
                 <th>Nama Siswa</th>
-                <th>Kelas</th>
+                <th>Kelas/Jurusan</th>
+                <th>Ganti Pas Foto</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="tabelAdminSiswa">
-              <tr><td colspan="4">Memuat data siswa...</td></tr>
+              <tr><td colspan="6">Memuat data siswa...</td></tr>
             </tbody>
           </table>
         </div>
@@ -470,12 +584,12 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Batas jam masuk sekolah: 07:00:00 WIB
     const BATAS_JAM_MASUK = '07:00:00';
+    const STORAGE_BUCKET = 'kartu-assets';
 
     let tabAktif = 'scan';
-    let modeScan = 'MASUK'; // 'MASUK' atau 'PULANG'
-    let periodeRekap = 'HARIAN'; // 'HARIAN', 'MINGGUAN', 'BULANAN', 'SEMESTER'
+    let modeScan = 'MASUK';
+    let periodeRekap = 'HARIAN';
     let html5QrCode = null;
     let arahKameraSaatIni = 'environment';
     let sedangMemproses = false;
@@ -503,7 +617,6 @@
     setInterval(perbaruiJamHeader, 1000);
     perbaruiJamHeader();
 
-    // Inisialisasi Nilai Default Filter Periode (Harian, Mingguan, Bulanan, Semester)
     function initFilterPeriode() {
       const wib = dapatkanWaktuWIB();
       const [tahun, bulan] = wib.tanggalISO.split('-');
@@ -511,7 +624,6 @@
       document.getElementById('filterHarian').value = wib.tanggalISO;
       document.getElementById('filterBulanan').value = `${tahun}-${bulan}`;
 
-      // Hitung ISO Week saat ini untuk input type="week"
       const dt = new Date(wib.tanggalISO + 'T00:00:00');
       dt.setHours(0, 0, 0, 0);
       dt.setDate(dt.getDate() + 3 - (dt.getDay() + 6) % 7);
@@ -519,7 +631,6 @@
       const weekNum = 1 + Math.round(((dt - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
       document.getElementById('filterMingguan').value = `${dt.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
 
-      // Opsi Semester (Ganjil: Jul-Des, Genap: Jan-Jun)
       const thn = parseInt(tahun);
       const selSem = document.getElementById('filterSemester');
       const isGanjil = parseInt(bulan) >= 7;
@@ -528,10 +639,12 @@
         <option value="${thn}-GENAP" ${!isGanjil ? 'selected' : ''}>Semester Genap ${thn - 1}/${thn} (Jan - Jun ${thn})</option>
         <option value="${thn - 1}-GANJIL">Semester Ganjil ${thn - 1}/${thn} (Jul - Des ${thn - 1})</option>
       `;
+
+      const savedKepsek = localStorage.getItem('namaKepsek');
+      if (savedKepsek) document.getElementById('inputNamaKepsek').value = savedKepsek;
     }
     initFilterPeriode();
 
-    // Otomatis mode PULANG jika dibuka di atas jam 12:00 siang WIB
     if (dapatkanWaktuWIB().jam24 >= '12:00:00') {
       setModeScan('PULANG');
     }
@@ -578,15 +691,11 @@
     document.addEventListener('keydown', (e) => {
       if (tabAktif !== 'scan') return;
       const aktifEl = document.activeElement;
-      // Jika user sedang mengetik di inputNis, biarkan handler inputNis bekerja normal
       if (aktifEl && aktifEl.id === 'inputNis') return;
       if (aktifEl && (aktifEl.tagName === 'INPUT' || aktifEl.tagName === 'SELECT')) return;
 
       const sekarang = Date.now();
-      // Mesin scanner mengetik sangat cepat (< 60ms per karakter)
-      if (sekarang - waktuKetikTerakhir > 80) {
-        bufferScanner = '';
-      }
+      if (sekarang - waktuKetikTerakhir > 80) bufferScanner = '';
       waktuKetikTerakhir = sekarang;
 
       if (e.key === 'Enter' && bufferScanner.length >= 3) {
@@ -620,7 +729,12 @@
     }
 
     async function muatDataMasterSiswa() {
-      const { data } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
+      const { data } = await db
+        .from('siswa')
+        .select('id, nis, nisn, nik, nama, ttl, kelas, foto_url')
+        .order('kelas')
+        .order('nama');
+
       semuaSiswa = data || [];
       const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
 
@@ -632,7 +746,7 @@
     }
 
     // =========================================================================
-    // 4. KAMERA SCANNER QR (HP & LAPTOP) & PENCATATAN PRESENSI
+    // 4. KAMERA SCANNER QR & PROSES PRESENSI
     // =========================================================================
     async function mulaiKamera() {
       const btnStart = document.getElementById('btnStart');
@@ -645,9 +759,7 @@
         btnStart.textContent = 'Membuka kamera...';
         btnStart.disabled = true;
 
-        if (html5QrCode && html5QrCode.isScanning) {
-          await html5QrCode.stop();
-        }
+        if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
         html5QrCode = new Html5Qrcode("reader");
 
         try {
@@ -683,9 +795,7 @@
     }
 
     async function hentikanKamera() {
-      if (html5QrCode && html5QrCode.isScanning) {
-        await html5QrCode.stop();
-      }
+      if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
       document.getElementById('reader').innerHTML = 'Kamera dimatikan';
       document.getElementById('btnStart').style.display = 'block';
       document.getElementById('btnStart').textContent = 'Aktifkan Kamera QR';
@@ -700,15 +810,15 @@
 
       tampilkanStatus('Memeriksa data siswa...', 'warning');
       try {
+        const kode = kodeScan.trim();
         const { data: siswa, error: errSiswa } = await db
           .from('siswa')
           .select('id, nama, kelas')
-          .eq('nis', kodeScan.trim())
-          .single();
+          .or(`nis.eq."${kode}",nisn.eq."${kode}"`)
+          .maybeSingle();
 
         if (errSiswa || !siswa) {
-          tampilkanStatus(`NIS "${kodeScan}" tidak ditemukan di database!`, 'error');
-          document.getElementById('inputNis').value = '';
+          tampilkanStatus(`Kode "${kode}" tidak ditemukan di database!`, 'error');
           return;
         }
 
@@ -821,8 +931,6 @@
       document.getElementById('filterMingguan').style.display = periode === 'MINGGUAN' ? 'inline-block' : 'none';
       document.getElementById('filterBulanan').style.display = periode === 'BULANAN' ? 'inline-block' : 'none';
       document.getElementById('filterSemester').style.display = periode === 'SEMESTER' ? 'inline-block' : 'none';
-
-      // Filter dropdown status hanya relevan pada mode HARIAN
       document.getElementById('rekapStatus').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
 
       muatRekapSesuaiPeriode();
@@ -833,9 +941,8 @@
         const tgl = document.getElementById('filterHarian').value;
         return { mulai: tgl, akhir: tgl, label: `Tanggal: ${tgl}` };
       }
-
       if (periodeRekap === 'MINGGUAN') {
-        const val = document.getElementById('filterMingguan').value; // Format: 2026-W49
+        const val = document.getElementById('filterMingguan').value;
         const [thnStr, wkStr] = val.split('-W');
         const thn = parseInt(thnStr);
         const wk = parseInt(wkStr);
@@ -853,18 +960,16 @@
         const akhir = sabtuTarget.toISOString().split('T')[0];
         return { mulai, akhir, label: `Minggu ke-${wk} Tahun ${thn} (${mulai} s/d ${akhir})` };
       }
-
       if (periodeRekap === 'BULANAN') {
-        const val = document.getElementById('filterBulanan').value; // Format: 2026-11
+        const val = document.getElementById('filterBulanan').value;
         const [thn, bln] = val.split('-');
         const hariTerakhir = new Date(parseInt(thn), parseInt(bln), 0).getDate();
         const mulai = `${thn}-${bln}-01`;
         const akhir = `${thn}-${bln}-${String(hariTerakhir).padStart(2, '0')}`;
         return { mulai, akhir, label: `Bulan ${bln}/${thn} (${mulai} s/d ${akhir})` };
       }
-
       if (periodeRekap === 'SEMESTER') {
-        const val = document.getElementById('filterSemester').value; // Format: 2026-GANJIL / 2026-GENAP
+        const val = document.getElementById('filterSemester').value;
         const [thn, tipe] = val.split('-');
         if (tipe === 'GANJIL') {
           return { mulai: `${thn}-07-01`, akhir: `${thn}-12-31`, label: `Semester Ganjil (${thn}-07-01 s/d ${thn}-12-31)` };
@@ -903,7 +1008,6 @@
           };
         });
       } else {
-        // Hitung jumlah hari efektif sekolah yang tercatat presensi pada rentang periode tersebut
         const hariEfektifSet = new Set(daftarLog.map(l => l.tanggal));
         const totalHariEfektif = hariEfektifSet.size;
 
@@ -941,7 +1045,6 @@
       const perKelas = dataRekapTerolah.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
 
       if (periodeRekap === 'HARIAN') {
-        // Update 4 Kartu Statistik Harian
         const listHadir = perKelas.filter(r => r.status === 'Hadir');
         const listTerlambat = perKelas.filter(r => r.status === 'Terlambat');
         const listPulang = perKelas.filter(r => r.pulang !== '-');
@@ -956,7 +1059,6 @@
         document.getElementById('lblStat4').textContent = 'TIDAK MASUK';
         document.getElementById('statVal4').textContent = listTidakMasuk.length;
 
-        // Tampilkan Box Khusus Daftar Siswa Tidak Masuk Hari Ini
         panelTidakMasuk.style.display = 'block';
         document.getElementById('judulTidakMasuk').textContent =
           `Daftar Siswa Tidak Masuk / Belum Absen (${listTidakMasuk.length} Siswa)`;
@@ -969,7 +1071,6 @@
           ).join('');
         }
 
-        // Render Tabel Harian
         thead.innerHTML = `
           <tr>
             <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
@@ -999,9 +1100,7 @@
             </tr>
           `;
         }).join('');
-
       } else {
-        // Mode MINGGUAN, BULANAN, atau SEMESTER
         panelTidakMasuk.style.display = 'none';
 
         const totalHadir = perKelas.reduce((acc, r) => acc + r.hadirTepat, 0);
@@ -1077,12 +1176,39 @@
     }
 
     // =========================================================================
-    // 6. GENERATOR KARTU & QR SISWA
+    // 6. GENERATOR KARTU PELAJAR VERTIKAL (DEPAN & BELAKANG)
     // =========================================================================
+    function getPublicAssetUrl(fileName) {
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(fileName);
+      return `${data.publicUrl}?t=${Date.now()}`;
+    }
+
+    function buatSidebarHtml(logoUrl) {
+      return `
+        <div class="kp-sidebar">
+          <div class="kp-vertical-text">
+            <div class="kp-school-name">SMK NU 1 KEDUNGPRING</div>
+            <div class="kp-school-addr">
+              Alamat : Desa Kalen RT. 004/RW. 002 Kec. Kedungpring Kab. Lamongan Jawa<br>
+              Timur Telp. 081332892077. Kode Pos 62272 e-mail: YPM45kalen@gmail.com
+            </div>
+          </div>
+          <div class="kp-logo-box">
+            <img src="${logoUrl}" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div class="kp-logo-placeholder" style="display:none;">SMK<br>NU 1</div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderKartu() {
       const kelas = document.getElementById('filterKelas').value;
       const cari = document.getElementById('cariNama').value.toLowerCase();
       const grid = document.getElementById('cardGrid');
+
+      const logoUrl = getPublicAssetUrl('logo-sekolah.png');
+      const ttdUrl = getPublicAssetUrl('ttd-kepsek.png');
+      const namaKepsek = document.getElementById('inputNamaKepsek').value || 'Muhammad Bahtiar Adityas, S.Kom, MM';
 
       const filtered = semuaSiswa.filter(s =>
         (kelas === 'SEMUA' || s.kelas === kelas) &&
@@ -1094,26 +1220,88 @@
         return;
       }
 
-      grid.innerHTML = filtered.map((s, i) => `
-        <div class="id-card">
-          <div class="card-header"><span>SMK NU 1 KEDUNGPRING</span><span>PRESENSI</span></div>
-          <div class="card-body">
-            <div>
-              <div class="student-name">${s.nama}</div>
-              <div class="student-meta">Kelas: <strong>${s.kelas}</strong></div>
-              <div class="student-nis">NIS: ${s.nis}</div>
+      grid.innerHTML = filtered.map((s, i) => {
+        const fotoHtml = s.foto_url
+          ? `<img src="${s.foto_url}" alt="Foto ${s.nama}">`
+          : `<div class="kp-photo-empty">PAS FOTO<br>3 x 4</div>`;
+
+        return `
+          <div class="kartu-pair">
+            <!-- SISI DEPAN KARTU -->
+            <div class="kp-card">
+              ${buatSidebarHtml(logoUrl)}
+              <div class="kp-front-main">
+                <div class="kp-photo-frame">${fotoHtml}</div>
+                <div class="kp-student-title">${s.nama}</div>
+
+                <table class="kp-bio-table">
+                  <tr>
+                    <td class="kp-bio-label">NIS</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nis || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">NISN</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nisn || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">NIK</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nik || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">T.T.L</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.ttl || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">JURUSAN</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.kelas || '-'}</td>
+                  </tr>
+                </table>
+
+                <div class="kp-sign-area">
+                  <div class="kp-sign-role">Kepala Sekolah</div>
+                  <div class="kp-sign-img-wrap">
+                    <img src="${ttdUrl}" alt="TTD" onerror="this.style.display='none';">
+                  </div>
+                  <div class="kp-sign-name">${namaKepsek}</div>
+                </div>
+              </div>
             </div>
-            <div class="qr-wrapper" id="qr-${i}"></div>
+
+            <!-- SISI BELAKANG KARTU (JANJI PELAJAR + QR CODE PRESENSI) -->
+            <div class="kp-card">
+              ${buatSidebarHtml(logoUrl)}
+              <div class="kp-back-main">
+                <div class="kp-janji-wrap">
+                  <div class="kp-janji-title">JANJI PELAJAR</div>
+                  <div class="kp-janji-list">
+                    <div class="kp-janji-item">: Bertaqwa Kepada Tuhan Yang Maha Esa</div>
+                    <div class="kp-janji-item">: Menjunjung Tinggi Kehormatan Sekolah, Orang Tua dan Guru</div>
+                    <div class="kp-janji-item">: Bertindak Jujur, Sopan dan Tahu Harga Diri</div>
+                    <div class="kp-janji-item">: Belajar Dengan Rajin, Sungguh-Sungguh dan Penuh Kesadaran</div>
+                    <div class="kp-janji-item">: Mematuhi Tata Tertib Sekolah, Mempererat Persatuan dan Kesatuan Pelajar</div>
+                  </div>
+                </div>
+
+                <div class="kp-qr-bottom">
+                  <div class="kp-qr-note">QR Presensi<br>NIS: ${s.nis}</div>
+                  <div class="kp-qr-box" id="qr-${i}"></div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="card-footer">Pindai QR Code ini pada perangkat presensi sekolah</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       filtered.forEach((s, i) => {
         new QRCode(document.getElementById(`qr-${i}`), {
           text: s.nis,
-          width: 74,
-          height: 74,
+          width: 48,
+          height: 48,
           colorDark: "#0f172a",
           colorLight: "#ffffff"
         });
@@ -1121,8 +1309,62 @@
     }
 
     // =========================================================================
-    // 7. ADMIN PANEL (AUTENTIKASI & KELOLA DATA)
+    // 7. ADMIN PANEL (AUTENTIKASI, UPLOAD ASET, BIODATA & FOTO SISWA)
     // =========================================================================
+    function simpanNamaKepsek(val) {
+      localStorage.setItem('namaKepsek', val);
+    }
+
+    async function uploadAsetTetap(inputEl, fileName) {
+      if (!inputEl.files.length) return;
+      const status = document.getElementById('statusAsetKartu');
+      status.textContent = `Mengunggah ${fileName}...`;
+
+      const file = inputEl.files[0];
+      const { error } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(fileName, file, { upsert: true });
+
+      if (error) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal upload aset: ' + error.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = `Berhasil memperbarui ${fileName}! Silakan cek tab Cetak Kartu Pelajar.`;
+        inputEl.value = '';
+      }
+    }
+
+    async function uploadFotoSiswa(siswaId, nis, inputEl) {
+      if (!inputEl.files.length) return;
+      const status = document.getElementById('statusAdminSiswa');
+      status.textContent = 'Mengunggah pas foto siswa...';
+
+      const file = inputEl.files[0];
+      const ext = file.name.split('.').pop();
+      const cleanNis = nis.replace(/[^a-zA-Z0-9]/g, '_');
+      const filePath = `siswa/${cleanNis}_${Date.now()}.${ext}`;
+
+      const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, file, { upsert: true });
+      if (upErr) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal upload foto: ' + upErr.message;
+        return;
+      }
+
+      const { data: pub } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      const { error: dbErr } = await db.from('siswa').update({ foto_url: pub.publicUrl }).eq('id', siswaId);
+
+      if (dbErr) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal menyimpan URL foto: ' + dbErr.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = 'Pas foto siswa berhasil diperbarui!';
+        muatTabelAdmin();
+      }
+    }
+
     async function cekSesiAdmin() {
       const { data: { session } } = await db.auth.getSession();
       if (session) {
@@ -1169,9 +1411,23 @@
       const tbodySiswa = document.getElementById('tabelAdminSiswa');
       tbodySiswa.innerHTML = semuaSiswa.map(s => `
         <tr>
-          <td style="font-family:monospace;">${s.nis}</td>
-          <td><strong>${s.nama}</strong></td>
+          <td>
+            ${s.foto_url
+              ? `<img src="${s.foto_url}" style="width:32px; height:40px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;">`
+              : `<span style="font-size:11px; color:#94a3b8;">Belum ada</span>`}
+          </td>
+          <td style="font-family:monospace;">
+            <strong>${s.nis}</strong><br>
+            <span style="font-size:11px; color:#64748b;">NISN: ${s.nisn || '-'}</span>
+          </td>
+          <td>
+            <strong>${s.nama}</strong><br>
+            <span style="font-size:11px; color:#64748b;">${s.ttl || ''}</span>
+          </td>
           <td>${s.kelas}</td>
+          <td>
+            <input type="file" accept="image/*" style="font-size:11px; padding:4px; max-width:165px;" onchange="uploadFotoSiswa('${s.id}', '${s.nis}', this)">
+          </td>
           <td><button class="btn btn-danger" onclick="hapusSiswa('${s.id}', '${s.nama}')">Hapus</button></td>
         </tr>
       `).join('');
@@ -1203,12 +1459,39 @@
 
     document.getElementById('formTambahSiswa').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nis = document.getElementById('baruNis').value.trim();
-      const nama = document.getElementById('baruNama').value.trim();
-      const kelas = document.getElementById('baruKelas').value.trim();
+      const btn = document.getElementById('btnSimpanSiswa');
       const status = document.getElementById('statusAdminSiswa');
 
-      const { error } = await db.from('siswa').insert([{ nis, nama, kelas }]);
+      const nis = document.getElementById('baruNis').value.trim();
+      const nisn = document.getElementById('baruNisn').value.trim();
+      const nik = document.getElementById('baruNik').value.trim();
+      const nama = document.getElementById('baruNama').value.trim();
+      const ttl = document.getElementById('baruTtl').value.trim();
+      const kelas = document.getElementById('baruKelas').value.trim();
+      const fileFoto = document.getElementById('baruFoto').files[0];
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      let fotoUrl = null;
+      if (fileFoto) {
+        const ext = fileFoto.name.split('.').pop();
+        const cleanNis = nis.replace(/[^a-zA-Z0-9]/g, '_');
+        const filePath = `siswa/${cleanNis}_${Date.now()}.${ext}`;
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, fileFoto, { upsert: true });
+        if (!upErr) {
+          const { data: pub } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+          fotoUrl = pub.publicUrl;
+        }
+      }
+
+      const { error } = await db.from('siswa').insert([{
+        nis, nisn: nisn || null, nik: nik || null, nama, ttl: ttl || null, kelas, foto_url: fotoUrl
+      }]);
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Siswa';
+
       if (error) {
         status.style.color = '#dc2626';
         status.textContent = 'Gagal menyimpan: ' + error.message;
@@ -1248,13 +1531,20 @@
         const kolom = line.split(/[,;]/).map(k => k.trim().replace(/^"|"$/g, ''));
         if (idx === 0 && kolom[0].toLowerCase() === 'nis') return;
         if (kolom.length >= 3 && kolom[0] && kolom[1]) {
-          dataInsert.push({ nis: kolom[0], nama: kolom[1], kelas: kolom[2] });
+          dataInsert.push({
+            nis: kolom[0],
+            nama: kolom[1],
+            kelas: kolom[2],
+            nisn: kolom[3] || null,
+            nik: kolom[4] || null,
+            ttl: kolom[5] || null
+          });
         }
       });
 
       if (dataInsert.length === 0) {
         status.style.color = '#dc2626';
-        status.textContent = 'Format CSV tidak valid. Gunakan kolom: nis,nama,kelas';
+        status.textContent = 'Format CSV tidak valid. Gunakan kolom: nis,nama,kelas,nisn,nik,ttl';
         return;
       }
 

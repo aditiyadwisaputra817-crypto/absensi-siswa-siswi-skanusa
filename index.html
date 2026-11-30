@@ -544,7 +544,7 @@
         <button class="p-sub-btn" onclick="bukaSubPortal('jadwal', this)">Jadwal Pelajaran</button>
         <button class="p-sub-btn" onclick="bukaSubPortal('absen', this)">Rekap Absen Pribadi</button>
         <button class="p-sub-btn" onclick="bukaSubPortal('poin', this)">Poin Pelanggaran</button>
-        <button class="p-sub-btn" onclick="bukaSubPortal('rapor', this)">Nilai Rapor</button>
+        <button class="p-sub-btn" onclick="bukaSubPortal('rapor', this)">e-Rapot</button>
       </div>
 
       <!-- PANE 1: PROFIL, WALI KELAS, DATA WALI MURID & TEMAN SEKELAS -->
@@ -664,8 +664,8 @@
         <div class="panel-box">
           <div class="toolbar">
             <div>
-              <h3>Laporan Hasil Belajar (Nilai Rapor)</h3>
-              <p style="font-size:12.5px; color:#64748b;">Pilih semester untuk melihat rincian nilai mata pelajaran</p>
+              <h3>Laporan Hasil Belajar (e-Rapot)</h3>
+              <p style="font-size:12.5px; color:#64748b;">Pilih semester untuk melihat rincian data e-Rapot siswa</p>
             </div>
             <select id="filterSemesterPortal" onchange="renderRaporPortal()"></select>
           </div>
@@ -673,7 +673,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>No</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Predikat</th><th>Catatan Guru</th>
+                  <th>No</th><th>Mata Pelajaran</th><th>Nilai e-Rapot</th><th>Predikat</th><th>Catatan Guru</th>
                 </tr>
               </thead>
               <tbody id="tabelRaporPortal">
@@ -722,7 +722,7 @@
         <button class="adm-sub-btn" onclick="bukaSubAdmin('walikelas', this)">2. Data Wali Kelas</button>
         <button class="adm-sub-btn" onclick="bukaSubAdmin('jadwal', this)">3. Jadwal Pelajaran (Excel)</button>
         <button class="adm-sub-btn" onclick="bukaSubAdmin('poin', this)">4. Poin Pelanggaran</button>
-        <button class="adm-sub-btn" onclick="bukaSubAdmin('rapor', this)">5. Nilai Rapor (Excel)</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('rapor', this)">5. e-Rapot</button>
         <button class="adm-sub-btn" onclick="bukaSubAdmin('presensi', this)">6. Izin & Log Presensi</button>
       </div>
 
@@ -932,27 +932,30 @@
         </div>
       </div>
 
-      <!-- SUB-ADMIN 5: NILAI RAPOR + IMPORT EXCEL -->
+      <!-- SUB-ADMIN 5: FITUR E-RAPOT -->
       <div id="adm-pane-rapor" class="adm-pane">
         <div class="panel-box">
-          <h3>Import Nilai Rapor dari Excel (.xlsx / .csv)</h3>
-          <div class="excel-box">
-            <p style="font-size:13px; margin-bottom:8px;">
-              Kolom Excel: <strong>nis, semester, mata_pelajaran, nilai_akhir, predikat, catatan</strong>. (Sistem otomatis mencocokkan NIS ke data siswa).
-            </p>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('rapor')">Download Template Excel Rapor</button>
-              <input type="file" id="excelFileRapor" accept=".xlsx,.xls,.csv" style="flex:1;">
-              <button type="button" class="btn" onclick="importExcelRapor()">Import Excel Rapor</button>
+          <div class="toolbar" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin-bottom:4px;">Kelola e-Rapot Siswa</h3>
+              <p style="font-size:12.5px; color:#64748b;">
+                Input data e-Rapot satuan, impor massal Excel/CSV, atau pantau data e-Rapot yang tersimpan pada tabel <code>nilai_rapor</code>.
+              </p>
             </div>
-            <p id="statusExcelRapor" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn" onclick="bukaModalErapotAdmin()">+ Input e-Rapot</button>
+              <button type="button" class="btn" style="background:#0284c7;" onclick="document.getElementById('excelFileRapor').click()">Impor e-Rapot (Excel/CSV)</button>
+              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('rapor')">Download Template e-Rapot</button>
+              <input type="file" id="excelFileRapor" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcelRapor()">
+            </div>
           </div>
+          <p id="statusExcelRapor" style="font-size:13px; margin-bottom:14px; font-weight:600; color:var(--primary);"></p>
 
-          <h3>Input Nilai Rapor Satuan</h3>
-          <form id="formRaporManual" class="grid-form" style="margin-bottom:16px;">
+          <h3 style="font-size:15px;">Input e-Rapot Satuan</h3>
+          <form id="formRaporManual" class="grid-form" style="margin-bottom:20px;">
             <div style="grid-column: span 2;">
               <label style="font-size:12px; font-weight:600;">Cari & Pilih Siswa</label>
-              <input type="text" id="cariSiswaRaporInput" placeholder="Ketik nama / NIS siswa..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('cariSiswaRaporInput', 'raporSiswaSelect')">
+              <input type="text" id="cariSiswaRaporInput" placeholder="Ketik nama / NIS / NISN siswa..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('cariSiswaRaporInput', 'raporSiswaSelect')">
               <select id="raporSiswaSelect" required style="width:100%;">
                 <option value="">-- Pilih Siswa --</option>
               </select>
@@ -967,17 +970,85 @@
             </div>
             <div>
               <label style="font-size:12px; font-weight:600;">Nilai Akhir</label>
-              <input type="number" id="raporNilai" step="0.01" min="0" max="100" placeholder="88" required style="width:100%;">
+              <input type="number" id="raporNilai" step="0.01" min="0" max="100" placeholder="88" oninput="isiPredikatOtomatisRapor()" required style="width:100%;">
             </div>
             <div>
               <label style="font-size:12px; font-weight:600;">Predikat</label>
-              <input type="text" id="raporPredikat" placeholder="A / B / Sangat Baik" style="width:100%;">
+              <input type="text" id="raporPredikat" placeholder="A / B / C / D" style="width:100%;">
             </div>
             <div>
               <label style="font-size:12px; font-weight:600;">Catatan Guru</label>
               <input type="text" id="raporCatatan" placeholder="Opsional" style="width:100%;">
             </div>
-            <button type="submit" class="btn">Simpan Nilai</button>
+            <button type="submit" class="btn">Simpan e-Rapot</button>
+          </form>
+
+          <div class="toolbar" style="margin-top:8px;">
+            <h3 style="font-size:15px; margin-bottom:0;">Daftar Data e-Rapot Tersimpan</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filterSemErapotAdmin" onchange="renderTabelErapotAdmin()">
+                <option value="">Semua Semester</option>
+              </select>
+              <input type="text" id="cariTabelErapotAdmin" placeholder="Cari siswa / mapel..." oninput="renderTabelErapotAdmin()">
+            </div>
+          </div>
+
+          <div style="overflow-x:auto; max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS / NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Semester</th><th>Mata Pelajaran</th><th>Nilai</th><th>Predikat</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabelErapotAdmin">
+                <tr><td colspan="9" style="color:#64748b;">Memuat data e-Rapot...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INPUT E-RAPOT ADMIN -->
+      <div id="modalErapotAdmin" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px; z-index:999;" onclick="if(event.target===this) tutupModalErapotAdmin()">
+        <div style="background:#fff; width:100%; max-width:520px; border-radius:14px; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+            <h3 style="margin:0;">Form Input e-Rapot Siswa</h3>
+            <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="tutupModalErapotAdmin()">Tutup</button>
+          </div>
+          <form id="formModalErapotAdmin" onsubmit="simpanModalErapotAdmin(event)">
+            <div class="form-group">
+              <label>Pilih Siswa (NIS / NISN / Nama / Kelas)</label>
+              <input type="text" id="modalCariSiswaErapot" placeholder="Ketik nama, NIS, atau kelas..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('modalCariSiswaErapot', 'modalSelectSiswaErapot')">
+              <select id="modalSelectSiswaErapot" required style="width:100%;"></select>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Semester</label>
+                <input type="text" id="modalSemErapot" value="Ganjil 2026/2027" required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Nilai Akhir (0-100)</label>
+                <input type="number" id="modalNilaiErapot" min="0" max="100" step="0.01" required style="width:100%;" oninput="document.getElementById('modalPredikatErapot').value = tentukanPredikatErapot(this.value)">
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Mata Pelajaran</label>
+                <input type="text" id="modalMapelErapot" placeholder="Contoh: Pemrograman / Matematika" required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Predikat</label>
+                <input type="text" id="modalPredikatErapot" placeholder="A / B / C / D" style="width:100%;">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Catatan Guru</label>
+              <input type="text" id="modalCatatanErapot" placeholder="Opsional" style="width:100%;">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" class="btn btn-secondary" onclick="tutupModalErapotAdmin()">Batal</button>
+              <button type="submit" class="btn">Simpan e-Rapot</button>
+            </div>
           </form>
         </div>
       </div>
@@ -2336,7 +2407,7 @@
       const filtered = dataRaporPortalSemua.filter(r => !sem || r.semester === sem);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Nilai rapor untuk semester ini belum diunggah.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Data e-Rapot untuk semester ini belum diunggah.</td></tr>';
         return;
       }
 
@@ -2369,6 +2440,7 @@
       }
       if (paneName === 'rapor') {
         filterDropdownUmum('cariSiswaRaporInput', 'raporSiswaSelect');
+        muatAdminErapot();
       }
     }
 
@@ -2701,29 +2773,152 @@
       `).join('');
     }
 
-    // --- INPUT NILAI RAPOR SATUAN ---
+    // --- KELOLA E-RAPOT ADMIN ---
+    let dataErapotAdmin = [];
+
+    function tentukanPredikatErapot(nilai) {
+      const n = parseFloat(nilai);
+      if (isNaN(n)) return '';
+      if (n >= 90) return 'A';
+      if (n >= 80) return 'B';
+      if (n >= 70) return 'C';
+      return 'D';
+    }
+
+    function isiPredikatOtomatisRapor() {
+      const n = document.getElementById('raporNilai').value;
+      const predEl = document.getElementById('raporPredikat');
+      if (n !== '' && !predEl.dataset.edited) {
+        predEl.value = tentukanPredikatErapot(n);
+      }
+    }
+
+    function bukaModalErapotAdmin() {
+      document.getElementById('formModalErapotAdmin').reset();
+      document.getElementById('modalSemErapot').value = 'Ganjil 2026/2027';
+      document.getElementById('modalCariSiswaErapot').value = '';
+      filterDropdownUmum('modalCariSiswaErapot', 'modalSelectSiswaErapot');
+      document.getElementById('modalErapotAdmin').style.display = 'flex';
+    }
+
+    function tutupModalErapotAdmin() {
+      document.getElementById('modalErapotAdmin').style.display = 'none';
+    }
+
+    async function simpanModalErapotAdmin(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById('statusExcelRapor');
+      const siswaId = document.getElementById('modalSelectSiswaErapot').value;
+      if (!siswaId) return alert('Pilih siswa terlebih dahulu.');
+
+      const nilai = parseFloat(document.getElementById('modalNilaiErapot').value);
+      const predikat = document.getElementById('modalPredikatErapot').value.trim() || tentukanPredikatErapot(nilai);
+
+      const payload = {
+        siswa_id: siswaId,
+        semester: document.getElementById('modalSemErapot').value.trim(),
+        mata_pelajaran: document.getElementById('modalMapelErapot').value.trim(),
+        nilai_akhir: nilai,
+        predikat,
+        catatan: document.getElementById('modalCatatanErapot').value.trim()
+      };
+
+      const { error } = await db.from('nilai_rapor').insert([payload]);
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan e-Rapot: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        statusEl.textContent = `Data e-Rapot ${payload.mata_pelajaran} berhasil disimpan!`;
+        tutupModalErapotAdmin();
+        muatAdminErapot();
+      }
+    }
+
     document.getElementById('formRaporManual').addEventListener('submit', async (e) => {
       e.preventDefault();
       const statusEl = document.getElementById('statusExcelRapor');
+      const nilai = parseFloat(document.getElementById('raporNilai').value);
+      const predikat = document.getElementById('raporPredikat').value.trim() || tentukanPredikatErapot(nilai);
+
       const payload = {
         siswa_id: document.getElementById('raporSiswaSelect').value,
         semester: document.getElementById('raporSemester').value.trim(),
         mata_pelajaran: document.getElementById('raporMapel').value.trim(),
-        nilai_akhir: parseFloat(document.getElementById('raporNilai').value),
-        predikat: document.getElementById('raporPredikat').value.trim(),
+        nilai_akhir: nilai,
+        predikat,
         catatan: document.getElementById('raporCatatan').value.trim()
       };
       const { error } = await db.from('nilai_rapor').insert([payload]);
       if (error) {
         statusEl.style.color = '#dc2626';
-        statusEl.textContent = 'Gagal menyimpan nilai: ' + error.message;
+        statusEl.textContent = 'Gagal menyimpan e-Rapot: ' + error.message;
       } else {
         statusEl.style.color = '#0f766e';
-        statusEl.textContent = `Nilai ${payload.mata_pelajaran} berhasil disimpan!`;
+        statusEl.textContent = `Data e-Rapot ${payload.mata_pelajaran} berhasil disimpan!`;
         document.getElementById('raporMapel').value = '';
         document.getElementById('raporNilai').value = '';
+        document.getElementById('raporPredikat').value = '';
+        muatAdminErapot();
       }
     });
+
+    async function muatAdminErapot() {
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const { data, error } = await db.from('nilai_rapor').select('*').order('id', { ascending: false });
+      const tbody = document.getElementById('tabelErapotAdmin');
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:#dc2626;">Gagal memuat e-Rapot: ${error.message}</td></tr>`;
+        return;
+      }
+      dataErapotAdmin = data || [];
+      const semList = [...new Set(dataErapotAdmin.map(r => r.semester).filter(Boolean))];
+      const selSem = document.getElementById('filterSemErapotAdmin');
+      const prevSem = selSem.value;
+      selSem.innerHTML = '<option value="">Semua Semester</option>' + semList.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (semList.includes(prevSem)) selSem.value = prevSem;
+      renderTabelErapotAdmin();
+    }
+
+    function renderTabelErapotAdmin() {
+      const sem = document.getElementById('filterSemErapotAdmin').value;
+      const kw = (document.getElementById('cariTabelErapotAdmin').value || '').toLowerCase().trim();
+      const tbody = document.getElementById('tabelErapotAdmin');
+      const mapSiswa = new Map(semuaSiswa.map(s => [s.id, s]));
+
+      const filtered = dataErapotAdmin.filter(r => {
+        const s = mapSiswa.get(r.siswa_id) || {};
+        const cocokSem = !sem || r.semester === sem;
+        const cocokKw = !kw ||
+          String(s.nama || '').toLowerCase().includes(kw) ||
+          String(s.nis || '').toLowerCase().includes(kw) ||
+          String(s.nisn || '').toLowerCase().includes(kw) ||
+          String(r.mata_pelajaran || '').toLowerCase().includes(kw);
+        return cocokSem && cocokKw;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b;">Belum ada data e-Rapot tersimpan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        const s = mapSiswa.get(r.siswa_id) || {};
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${s.nisn || s.nis || '-'}</td>
+            <td><strong>${s.nama || '-'}</strong></td>
+            <td>${s.kelas || '-'}</td>
+            <td>${r.semester || '-'}</td>
+            <td>${r.mata_pelajaran || '-'}</td>
+            <td><strong>${r.nilai_akhir ?? '-'}</strong></td>
+            <td><span class="badge badge-hadir">${r.predikat || '-'}</span></td>
+            <td><button class="btn btn-danger" onclick="hapusItemTabel('nilai_rapor', '${r.id}', muatAdminErapot)">Hapus</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
 
     async function hapusItemTabel(namaTabel, id, callbackRefresh) {
       if (!confirm('Hapus data ini?')) return;

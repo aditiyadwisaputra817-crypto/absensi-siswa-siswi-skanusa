@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Wali Kelas - SMK NU 1 Kedungpring</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --blue: #0284c7;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --bg: #f1f5f9;
+      --text: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    .header-school {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 18px 22px; border-radius: 14px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+    }
+    .school-title { font-weight: 700; font-size: 18px; }
+    .school-sub { font-size: 12.5px; opacity: 0.92; margin-top: 2px; }
+
+    .login-card {
+      max-width: 450px; margin: 24px auto; background: #fff; padding: 28px;
+      border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    h2, h3 { color: var(--primary); margin-bottom: 12px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+    .btn-blue { background: var(--blue); }
+    .btn-blue:hover { background: #0369a1; }
+
+    .portal-header-card {
+      background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;
+      padding: 20px; border-radius: 14px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+    }
+
+    .portal-subtabs {
+      display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 8px;
+      border-radius: 12px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .p-sub-btn {
+      flex: 1; min-width: 140px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+      background: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; color: #475569; text-align: center;
+    }
+    .p-sub-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .p-pane { display: none; }
+    .p-pane.active { display: block; }
+
+    .panel-box {
+      background: #fff; padding: 20px; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 18px;
+    }
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card {
+      background: #fff; padding: 16px 20px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);
+    }
+    .stat-card.warn { border-left-color: #eab308; }
+    .stat-card.blue { border-left-color: var(--blue); }
+    .stat-card.danger { border-left-color: var(--danger); }
+    .stat-label { font-size: 11.5px; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 24px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+
+    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-hadir { background: #dcfce7; color: #166534; }
+    .badge-terlambat { background: #fef9c3; color: #854d0e; }
+    .badge-izin { background: #e0f2fe; color: #075985; }
+    .badge-sakit { background: #f3e8ff; color: #6b21a8; }
+    .badge-belum { background: #fee2e2; color: #991b1b; }
+
+    .wa-btn {
+      display: inline-block; background: #16a34a; color: #fff; text-decoration: none;
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    }
+    .wa-btn:hover { background: #15803d; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
+      border-radius: 14px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-school">
+      <div>
+        <div class="school-title">PORTAL WALI KELAS</div>
+        <div class="school-sub">SMK NU 1 Kedungpring • Monitoring Kelas, Presensi, Kedisiplinan & Rapor</div>
+      </div>
+      <div style="font-size:12.5px; opacity:0.95;" id="tanggalHeader">-</div>
+    </div>
+
+    <!-- LOGIN WALI KELAS -->
+    <div id="waliLoginBox" class="login-card">
+      <h2 style="text-align:center;">Masuk Portal Wali Kelas</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
+        Pilih <strong>Kelas Binaan</strong> dan masukkan <strong>Nama Wali Kelas</strong> (atau nomor WA terdaftar) untuk membuka rekap kelas.
+      </p>
+      <form id="formLoginWali">
+        <div class="form-group">
+          <label>Kelas / Jurusan Binaan</label>
+          <select id="waliKelasSelect" required>
+            <option value="">Memuat daftar kelas...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nama Wali Kelas</label>
+          <input type="text" id="waliNamaInput" placeholder="Contoh: WAHYUDI SE." required>
+          <span style="font-size:11.5px; color:#64748b; display:block; margin-top:4px;">Sesuai nama wali kelas yang tersimpan pada data wali kelas</span>
+        </div>
+        <button type="submit" class="btn" id="btnLoginWali" style="width:100%;">Buka Portal Kelas</button>
+        <p id="waliLoginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
+      </form>
+    </div>
+
+    <!-- DASHBOARD WALI KELAS -->
+    <div id="waliDashboardBox" style="display:none;">
+      <div class="portal-header-card">
+        <div>
+          <div style="font-size:11.5px; opacity:0.9;">WALI KELAS BINAAN</div>
+          <div id="waliNamaHeader" style="font-size:19px; font-weight:700; margin:2px 0;">-</div>
+          <div id="waliSubHeader" style="font-size:13px; opacity:0.95;">-</div>
+        </div>
+        <button class="btn" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.5);" onclick="logoutWali()">Keluar</button>
+      </div>
+
+      <div class="summary-cards">
+        <div class="stat-card blue"><div class="stat-label">TOTAL SISWA</div><div class="stat-val" id="wStatTotalSiswa">0</div></div>
+        <div class="stat-card"><div class="stat-label">HADIR HARI INI</div><div class="stat-val" id="wStatHadirHariIni">0</div></div>
+        <div class="stat-card warn"><div class="stat-label">TERLAMBAT / IZIN / SAKIT</div><div class="stat-val" id="wStatKetHariIni">0</div></div>
+        <div class="stat-card danger"><div class="stat-label">BELUM ABSEN HARI INI</div><div class="stat-val" id="wStatBelumHariIni">0</div></div>
+      </div>
+
+      <div class="portal-subtabs">
+        <button class="p-sub-btn active" onclick="bukaSubWali('siswa', this)">Daftar Siswa Kelas</button>
+        <button class="p-sub-btn" onclick="bukaSubWali('presensi', this)">Presensi Harian & Rekap</button>
+        <button class="p-sub-btn" onclick="bukaSubWali('jadwal', this)">Jadwal Pelajaran</button>
+        <button class="p-sub-btn" onclick="bukaSubWali('poin', this)">Poin Pelanggaran</button>
+        <button class="p-sub-btn" onclick="bukaSubWali('rapor', this)">Nilai Rapor Kelas</button>
+      </div>
+
+      <!-- 1. DAFTAR SISWA KELAS -->
+      <div id="w-pane-siswa" class="p-pane active">
+        <div class="panel-box">
+          <div class="toolbar">
+            <h3 id="judulDaftarSiswaWali" style="margin-bottom:0;">Daftar Siswa Perwalian</h3>
+            <input type="text" id="cariSiswaWali" placeholder="Cari nama atau NIS..." style="max-width:250px;" oninput="renderDaftarSiswaWali()">
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS</th><th>NISN</th><th>Nama Siswa</th><th>T.T.L</th><th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="tabelSiswaWali">
+                <tr><td colspan="6">Memuat data siswa...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. PRESENSI HARIAN & REKAP -->
+      <div id="w-pane-presensi" class="p-pane">
+        <div class="panel-box">
+          <div class="toolbar">
+            <div>
+              <h3 style="margin-bottom:4px;">Monitoring Presensi Siswa</h3>
+              <p style="font-size:12.5px; color:#64748b;">Pilih tanggal untuk memeriksa status kehadiran seluruh siswa kelas</p>
+            </div>
+            <input type="date" id="tanggalPresensiWali" style="width:auto;" onchange="renderPresensiWali()">
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status Hari Ini</th><th>Total Hadir / Terlambat / I-S</th>
+                </tr>
+              </thead>
+              <tbody id="tabelPresensiWali">
+                <tr><td colspan="7">Memuat presensi kelas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. JADWAL PELAJARAN -->
+      <div id="w-pane-jadwal" class="p-pane">
+        <div class="panel-box">
+          <h3 id="judulJadwalWali">Jadwal Pelajaran Kelas</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hari</th><th>Jam Ke / Waktu</th><th>Mata Pelajaran</th><th>Guru Pengampu</th>
+                </tr>
+              </thead>
+              <tbody id="tabelJadwalWali">
+                <tr><td colspan="4">Memuat jadwal pelajaran...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. POIN PELANGGARAN -->
+      <div id="w-pane-poin" class="p-pane">
+        <div class="panel-box">
+          <h3>Rekap Poin Pelanggaran Siswa</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Jenis Pelanggaran</th><th>Poin</th><th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="tabelPoinWali">
+                <tr><td colspan="6">Memuat data poin pelanggaran...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. NILAI RAPOR KELAS -->
+      <div id="w-pane-rapor" class="p-pane">
+        <div class="panel-box">
+          <div class="toolbar">
+            <div>
+              <h3>Rekap Nilai Rapor Kelas</h3>
+              <p style="font-size:12.5px; color:#64748b;">Filter berdasarkan semester dan mata pelajaran</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filterSemWali" style="width:auto; min-width:170px;" onchange="renderRaporWali()"></select>
+              <select id="filterMapelWali" style="width:auto; min-width:190px;" onchange="renderRaporWali()"></select>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Semester</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Predikat</th>
+                </tr>
+              </thead>
+              <tbody id="tabelRaporWali">
+                <tr><td colspan="7">Memuat nilai rapor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL SISWA -->
+  <div id="modalDetailSiswa" class="modal-backdrop" onclick="if(event.target===this) tutupModalSiswa()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalNamaSiswa" style="margin-bottom:2px;">Detail Siswa</h3>
+          <div id="modalSubSiswa" style="font-size:12.5px; color:#64748b;">-</div>
+        </div>
+        <button class="btn btn-sm" style="background:#64748b;" onclick="tutupModalSiswa()">Tutup</button>
+      </div>
+      <div id="modalIsiSiswa" style="font-size:13.5px;">Memuat...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let waliAktif = null;
+    let siswaKelasList = [];
+    let presensiKelasList = [];
+    let jadwalKelasList = [];
+    let poinKelasList = [];
+    let raporKelasList = [];
+
+    function getTanggalHariIniIso() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year').value;
+      const m = parts.find(p => p.type === 'month').value;
+      const d = parts.find(p => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    document.getElementById('tanggalHeader').textContent = new Date().toLocaleDateString('id-ID', {
+      timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+    document.getElementById('tanggalPresensiWali').value = getTanggalHariIniIso();
+
+    async function muatPilihanKelasWali() {
+      const sel = document.getElementById('waliKelasSelect');
+      const { data: wkData, error } = await db.from('wali_kelas').select('kelas, nama_walikelas').order('kelas');
+      if (error || !wkData || wkData.length === 0) {
+        const { data: sData } = await db.from('siswa').select('kelas');
+        const kelasUnik = [...new Set((sData || []).map(x => x.kelas).filter(Boolean))].sort();
+        sel.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+          kelasUnik.map(k => `<option value="${k}">${k}</option>`).join('');
+        return;
+      }
+      sel.innerHTML = '<option value="">-- Pilih Kelas Binaan --</option>' +
+        wkData.map(w => `<option value="${w.kelas}">${w.kelas}</option>`).join('');
+    }
+
+    document.getElementById('formLoginWali').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kelas = document.getElementById('waliKelasSelect').value.trim();
+      const inputNama = document.getElementById('waliNamaInput').value.trim().toLowerCase();
+      const errBox = document.getElementById('waliLoginError');
+      const btn = document.getElementById('btnLoginWali');
+
+      if (!kelas) {
+        errBox.textContent = 'Silakan pilih kelas binaan terlebih dahulu.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi wali kelas...';
+      errBox.textContent = '';
+
+      const { data: wk, error } = await db
+        .from('wali_kelas')
+        .select('*')
+        .eq('kelas', kelas)
+        .maybeSingle();
+
+      btn.disabled = false;
+      btn.textContent = 'Buka Portal Kelas';
+
+      if (error) {
+        errBox.textContent = 'Gagal membaca data wali kelas: ' + error.message;
+        return;
+      }
+
+      if (!wk || !wk.nama_walikelas) {
+        errBox.textContent = `Data wali kelas untuk kelas "${kelas}" belum diatur di Panel Admin.`;
+        return;
+      }
+
+      const namaDb = String(wk.nama_walikelas).trim().toLowerCase();
+      const waDb = String(wk.no_wa || '').replace(/[^0-9]/g, '');
+      const inputAngka = inputNama.replace(/[^0-9]/g, '');
+
+      const cocokNama = namaDb.includes(inputNama) || inputNama.includes(namaDb);
+      const cocokWa = inputAngka.length >= 6 && waDb.includes(inputAngka);
+
+      if (!cocokNama && !cocokWa) {
+        errBox.textContent = 'Nama wali kelas tidak sesuai dengan data kelas yang dipilih.';
+        return;
+      }
+
+      waliAktif = wk;
+      await muatDashboardWali();
+    });
+
+    function logoutWali() {
+      waliAktif = null;
+      document.getElementById('waliDashboardBox').style.display = 'none';
+      document.getElementById('waliLoginBox').style.display = 'block';
+      document.getElementById('waliNamaInput').value = '';
+    }
+
+    function bukaSubWali(paneName, btn) {
+      document.querySelectorAll('.p-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.p-sub-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`w-pane-${paneName}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    async function muatDashboardWali() {
+      const kelas = waliAktif.kelas;
+      document.getElementById('waliLoginBox').style.display = 'none';
+      document.getElementById('waliDashboardBox').style.display = 'block';
+
+      document.getElementById('waliNamaHeader').textContent = waliAktif.nama_walikelas;
+      document.getElementById('waliSubHeader').textContent =
+        `Kelas Binaan: ${kelas}${waliAktif.no_wa ? ' • WA Wali Kelas: ' + waliAktif.no_wa : ''}`;
+
+      const { data: siswaRes } = await db
+        .from('siswa')
+        .select('id, nis, nisn, nama, ttl, kelas, foto_url')
+        .eq('kelas', kelas)
+        .order('nama');
+
+      siswaKelasList = siswaRes || [];
+      const idsSiswa = siswaKelasList.map(s => s.id);
+
+      document.getElementById('wStatTotalSiswa').textContent = siswaKelasList.length;
+      document.getElementById('judulDaftarSiswaWali').textContent = `Daftar Siswa Kelas ${kelas} (${siswaKelasList.length} Siswa)`;
+      document.getElementById('judulJadwalWali').textContent = `Jadwal Pelajaran Kelas ${kelas}`;
+
+      if (idsSiswa.length > 0) {
+        const [{ data: pRes }, { data: poinRes }, { data: rRes }] = await Promise.all([
+          db.from('presensi').select('*').in('siswa_id', idsSiswa).order('tanggal', { ascending: false }),
+          db.from('poin_pelanggaran').select('*').in('siswa_id', idsSiswa).order('tanggal', { ascending: false }),
+          db.from('nilai_rapor').select('*').in('siswa_id', idsSiswa)
+        ]);
+        presensiKelasList = pRes || [];
+        poinKelasList = poinRes || [];
+        raporKelasList = rRes || [];
+      } else {
+        presensiKelasList = [];
+        poinKelasList = [];
+        raporKelasList = [];
+      }
+
+      const { data: jRes } = await db.from('jadwal_pelajaran').select('*').eq('kelas', kelas);
+      const urutanHari = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6 };
+      jadwalKelasList = (jRes || []).sort((a, b) => (urutanHari[a.hari] || 9) - (urutanHari[b.hari] || 9));
+
+      updateRingkasanHariIni();
+      renderDaftarSiswaWali();
+      renderPresensiWali();
+      renderJadwalWali();
+      renderPoinWali();
+      siapkanFilterRaporWali();
+    }
+
+    function updateRingkasanHariIni() {
+      const hariIni = getTanggalHariIniIso();
+      const presensiHariIni = presensiKelasList.filter(p => p.tanggal === hariIni);
+      const hadirCount = presensiHariIni.filter(p => p.status === 'Hadir').length;
+      const ketCount = presensiHariIni.filter(p => ['Terlambat', 'Izin', 'Sakit'].includes(p.status)).length;
+      const sudahAbsenIds = new Set(presensiHariIni.map(p => p.siswa_id));
+      const belumCount = Math.max(0, siswaKelasList.length - sudahAbsenIds.size);
+
+      document.getElementById('wStatHadirHariIni').textContent = hadirCount;
+      document.getElementById('wStatKetHariIni').textContent = ketCount;
+      document.getElementById('wStatBelumHariIni').textContent = belumCount;
+    }
+
+    function renderDaftarSiswaWali() {
+      const q = (document.getElementById('cariSiswaWali').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('tabelSiswaWali');
+      const filtered = siswaKelasList.filter(s =>
+        !q ||
+        String(s.nama || '').toLowerCase().includes(q) ||
+        String(s.nis || '').toLowerCase().includes(q) ||
+        String(s.nisn || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Tidak ada data siswa yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td style="font-family:monospace;">${s.nis || '-'}</td>
+          <td style="font-family:monospace;">${s.nisn || '-'}</td>
+          <td><strong>${s.nama}</strong></td>
+          <td>${s.ttl || '-'}</td>
+          <td><button class="btn btn-sm btn-blue" onclick="bukaModalSiswa('${s.id}')">Riwayat</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPresensiWali() {
+      const tgl = document.getElementById('tanggalPresensiWali').value || getTanggalHariIniIso();
+      const tbody = document.getElementById('tabelPresensiWali');
+
+      if (siswaKelasList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada siswa di kelas ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = siswaKelasList.map((s, idx) => {
+        const logHari = presensiKelasList.find(p => p.siswa_id === s.id && p.tanggal === tgl);
+        const semuaLog = presensiKelasList.filter(p => p.siswa_id === s.id);
+        const h = semuaLog.filter(x => x.status === 'Hadir').length;
+        const t = semuaLog.filter(x => x.status === 'Terlambat').length;
+        const is = semuaLog.filter(x => x.status === 'Izin' || x.status === 'Sakit').length;
+
+        let statusBadge = '<span class="badge badge-belum">Belum Absen</span>';
+        let jamMasuk = '-';
+        let jamPulang = '-';
+
+        if (logHari) {
+          const isIS = logHari.status === 'Izin' || logHari.status === 'Sakit';
+          let cls = 'badge-hadir';
+          if (logHari.status === 'Terlambat') cls = 'badge-terlambat';
+          if (logHari.status === 'Izin') cls = 'badge-izin';
+          if (logHari.status === 'Sakit') cls = 'badge-sakit';
+          statusBadge = `<span class="badge ${cls}">${logHari.status}</span>`;
+          jamMasuk = (!isIS && logHari.waktu_masuk) ? logHari.waktu_masuk.slice(0, 5) + ' WIB' : '-';
+          jamPulang = (!isIS && logHari.waktu_pulang) ? logHari.waktu_pulang.slice(0, 5) + ' WIB' : '-';
+        }
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${s.nis || '-'}</td>
+            <td><strong>${s.nama}</strong></td>
+            <td>${jamMasuk}</td>
+            <td>${jamPulang}</td>
+            <td>${statusBadge}</td>
+            <td>H: <strong>${h}</strong> • T: <strong>${t}</strong> • I/S: <strong>${is}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderJadwalWali() {
+      const tbody = document.getElementById('tabelJadwalWali');
+      if (jadwalKelasList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">Jadwal pelajaran kelas ini belum tersedia.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = jadwalKelasList.map(j => `
+        <tr>
+          <td><strong>${j.hari}</strong></td>
+          <td>${j.jam_ke}</td>
+          <td><strong>${j.mata_pelajaran}</strong></td>
+          <td>${j.guru_pengampu || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPoinWali() {
+      const tbody = document.getElementById('tabelPoinWali');
+      if (poinKelasList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#166534; font-weight:600;">Belum ada catatan pelanggaran pada kelas ini.</td></tr>';
+        return;
+      }
+      const mapSiswa = new Map(siswaKelasList.map(s => [s.id, s.nama]));
+      tbody.innerHTML = poinKelasList.map((p, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${p.tanggal}</td>
+          <td><strong>${mapSiswa.get(p.siswa_id) || '-'}</strong></td>
+          <td>${p.jenis_pelanggaran}</td>
+          <td><span class="badge badge-belum">+${p.poin}</span></td>
+          <td>${p.keterangan || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function siapkanFilterRaporWali() {
+      const selSem = document.getElementById('filterSemWali');
+      const selMapel = document.getElementById('filterMapelWali');
+
+      const semList = [...new Set(raporKelasList.map(r => r.semester).filter(Boolean))];
+      const mapelList = [...new Set(raporKelasList.map(r => r.mata_pelajaran).filter(Boolean))].sort();
+
+      selSem.innerHTML = '<option value="">Semua Semester</option>' +
+        semList.map(s => `<option value="${s}">${s}</option>`).join('');
+      selMapel.innerHTML = '<option value="">Semua Mata Pelajaran</option>' +
+        mapelList.map(m => `<option value="${m}">${m}</option>`).join('');
+
+      renderRaporWali();
+    }
+
+    function renderRaporWali() {
+      const sem = document.getElementById('filterSemWali').value;
+      const mapel = document.getElementById('filterMapelWali').value;
+      const tbody = document.getElementById('tabelRaporWali');
+
+      const mapSiswa = new Map(siswaKelasList.map(s => [s.id, s]));
+      const filtered = raporKelasList.filter(r =>
+        (!sem || r.semester === sem) &&
+        (!mapel || r.mata_pelajaran === mapel)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada nilai rapor yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        const siswa = mapSiswa.get(r.siswa_id) || {};
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${siswa.nis || '-'}</td>
+            <td><strong>${siswa.nama || '-'}</strong></td>
+            <td>${r.semester || '-'}</td>
+            <td>${r.mata_pelajaran || '-'}</td>
+            <td><strong>${r.nilai_akhir ?? '-'}</strong></td>
+            <td><span class="badge badge-hadir">${r.predikat || '-'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function bukaModalSiswa(siswaId) {
+      const s = siswaKelasList.find(x => String(x.id) === String(siswaId));
+      if (!s) return;
+
+      document.getElementById('modalNamaSiswa').textContent = s.nama;
+      document.getElementById('modalSubSiswa').textContent = `NIS: ${s.nis || '-'} • NISN: ${s.nisn || '-'} • Kelas: ${s.kelas}`;
+
+      const logAbsen = presensiKelasList.filter(p => p.siswa_id === s.id);
+      const logPoin = poinKelasList.filter(p => p.siswa_id === s.id);
+      const totalPoin = logPoin.reduce((acc, item) => acc + (parseInt(item.poin) || 0), 0);
+      const hadir = logAbsen.filter(x => x.status === 'Hadir').length;
+      const terlambat = logAbsen.filter(x => x.status === 'Terlambat').length;
+      const is = logAbsen.filter(x => x.status === 'Izin' || x.status === 'Sakit').length;
+
+      document.getElementById('modalIsiSiswa').innerHTML = `
+        <p style="margin-bottom:12px;">
+          <strong>Rekap Presensi:</strong> Hadir ${hadir} • Terlambat ${terlambat} • Izin/Sakit ${is} <br>
+          <strong>Total Poin Pelanggaran:</strong> <span class="badge ${totalPoin > 0 ? 'badge-belum' : 'badge-hadir'}">${totalPoin} Poin</span>
+        </p>
+        <p style="font-weight:600; margin-bottom:6px;">5 Riwayat Presensi Terakhir:</p>
+        <table style="margin-bottom:14px;">
+          <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+          <tbody>
+            ${logAbsen.slice(0, 5).map(a => `
+              <tr>
+                <td>${a.tanggal}</td>
+                <td>${a.waktu_masuk ? a.waktu_masuk.slice(0, 5) : '-'}</td>
+                <td>${a.waktu_pulang ? a.waktu_pulang.slice(0, 5) : '-'}</td>
+                <td>${a.status}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="4">Belum ada catatan</td></tr>'}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('modalDetailSiswa').style.display = 'flex';
+    }
+
+    function tutupModalSiswa() {
+      document.getElementById('modalDetailSiswa').style.display = 'none';
+    }
+
+    muatPilihanKelasWali();
+  </script>
+</body>
+</html>

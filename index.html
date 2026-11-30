@@ -223,9 +223,12 @@
     }
     .kp-sign-role { font-size: 5pt; font-weight: 700; margin-bottom: 0.5mm; }
     .kp-sign-img-wrap {
-      height: 7.5mm; display: flex; align-items: center; justify-content: center; position: relative;
+      height: 7mm; display: flex; align-items: center; justify-content: center; position: relative; overflow: visible;
     }
-    .kp-sign-img-wrap img { max-height: 8.5mm; max-width: 26mm; object-fit: contain; }
+    .kp-sign-img-wrap img {
+      height: 11.5mm; max-width: 34mm; object-fit: contain;
+      position: relative; top: 1.8mm; z-index: 2; pointer-events: none;
+    }
     .kp-sign-name {
       font-size: 4.1pt;
       font-weight: 800;

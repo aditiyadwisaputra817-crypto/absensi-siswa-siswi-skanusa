@@ -2865,7 +2865,7 @@
         return;
       }
       tbody.innerHTML = data.map(w => {
-        const esc = (v) => String(v || '').replace(/\/g, '\\').replace(/'/g, "\'");
+        const esc = (v) => String(v || '').replace(/\/g, '\').replace(/'/g, "\'");
         return `
           <tr>
             <td><strong>${w.kelas}</strong></td>

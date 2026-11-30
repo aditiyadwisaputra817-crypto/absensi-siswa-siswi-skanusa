@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presensi Digital QR - Supabase</title>
+  <!-- Library Supabase & Scanner QR -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root { --primary: #0f766e; --bg: #f8fafc; --card: #ffffff; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1e293b; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 480px; background: var(--card); padding: 24px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+    h2 { margin-top: 0; text-align: center; color: var(--primary); }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 16px; border: 2px dashed #cbd5e1; }
+    .status-box { padding: 14px; border-radius: 10px; text-align: center; font-weight: 600; display: none; margin-bottom: 16px; }
+    .success { background: #dcfce7; color: #166534; display: block; }
+    .warning { background: #fef9c3; color: #854d0e; display: block; }
+    .error { background: #fee2e2; color: #991b1b; display: block; }
+    .manual-box { display: flex; gap: 8px; margin-top: 12px; }
+    input { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    button { background: var(--primary); color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .log-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Scan Presensi Siswa</h2>
+  
+  <!-- Area Kamera QR -->
+  <div id="reader"></div>
+
+  <!-- Notifikasi Hasil Scan -->
+  <div id="statusBox" class="status-box"></div>
+
+  <!-- Input Manual Cadangan (Jika QR rusak) -->
+  <div class="manual-box">
+    <input type="text" id="inputNis" placeholder="Ketik NIS jika kamera terkendala...">
+    <button onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+  </div>
+
+  <!-- Daftar Kehadiran Terbaru Hari Ini -->
+  <div class="log-list">
+    <strong>Kehadiran Terbaru Hari Ini</strong>
+    <div id="daftarHadir">Memuat data...</div>
+  </div>
+</div>
+
+<script>
+  // GANTI DENGAN KREDENSIAL PROYEK SUPABASE ANDA
+  const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let sedangMemproses = false;
+
+  // Fungsi Utama Pencatatan Presensi
+  async function prosesPresensi(kodeScan) {
+    if (!kodeScan || sedangMemproses) return;
+    sedangMemproses = true;
+
+    const statusBox = document.getElementById('statusBox');
+    statusBox.className = 'status-box warning';
+    statusBox.textContent = 'Memeriksa data siswa...';
+
+    try {
+      // 1. Cari siswa berdasarkan NIS (atau UUID jika pakai ID)
+      const { data: siswa, error: errSiswa } = await db
+        .from('siswa')
+        .select('id, nama, kelas')
+        .eq('nis', kodeScan.trim())
+        .single();
+
+      if (errSiswa || !siswa) {
+        tampilkanStatus(`Data siswa dengan kode "${kodeScan}" tidak ditemukan!`, 'error');
+        return;
+      }
+
+      // 2. Masukkan ke tabel presensi
+      const { error: errPresensi } = await db
+        .from('presensi')
+        .insert([{ siswa_id: siswa.id, status: 'Hadir' }]);
+
+      if (errPresensi) {
+        // Kode error 23505 di PostgreSQL berarti melanggar aturan UNIQUE (sudah absen hari ini)
+        if (errPresensi.code === '23505') {
+          tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah tercatat hadir hari ini.`, 'warning');
+        } else {
+          tampilkanStatus('Gagal menyimpan presensi: ' + errPresensi.message, 'error');
+        }
+      } else {
+        tampilkanStatus(`Berhasil! ${siswa.nama} (${siswa.kelas}) tercatat HADIR.`, 'success');
+        document.getElementById('inputNis').value = '';
+        muatLogHariIni();
+      }
+    } finally {
+      // Jeda 2.5 detik agar kamera tidak memindai kartu yang sama berulang kali secara instan
+      setTimeout(() => { sedangMemproses = false; }, 2500);
+    }
+  }
+
+  function tampilkanStatus(pesan, tipe) {
+    const box = document.getElementById('statusBox');
+    box.textContent = pesan;
+    box.className = `status-box ${tipe}`;
+  }
+
+  // Menampilkan 5 siswa terakhir yang absen hari ini
+  async function muatLogHariIni() {
+    const hariIni = new Date().toISOString().split('T')[0];
+    const { data } = await db
+      .from('presensi')
+      .select('waktu_masuk, siswa(nama, kelas)')
+      .eq('tanggal', hariIni)
+      .order('created_at', { ascending: false })
+      .limit(5);
+
+    const container = document.getElementById('daftarHadir');
+    if (!data || data.length === 0) {
+      container.innerHTML = '<p style="color:#64748b;font-size:13px;">Belum ada siswa yang melakukan presensi.</p>';
+      return;
+    }
+
+    container.innerHTML = data.map(item => `
+      <div class="log-item">
+        <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
+        <span style="color:#0f766e;">${item.waktu_masuk.slice(0, 5)}</span>
+      </div>
+    `).join('');
+  }
+
+  // Inisialisasi Kamera Scanner QR
+  const html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 240, height: 240 } });
+  html5QrcodeScanner.render((decodedText) => {
+    prosesPresensi(decodedText);
+  });
+
+  // Muat daftar kehadiran saat halaman dibuka
+  muatLogHariIni();
+</script>
+</body>
+</html>

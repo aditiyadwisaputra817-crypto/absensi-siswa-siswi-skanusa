@@ -12,6 +12,7 @@
     :root {
       --primary: #0f766e;
       --primary-dark: #115e59;
+      --blue: #0284c7;
       --danger: #dc2626;
       --bg: #f1f5f9;
       --text: #1e293b;
@@ -68,6 +69,18 @@
     .btn-secondary { background: #64748b; }
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
 
+    /* Mode Scan Masuk / Pulang */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: #f1f5f9; padding: 6px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .mode-btn {
+      padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px;
+      cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+    }
+    .mode-btn.active-masuk { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15,118,110,0.25); }
+    .mode-btn.active-pulang { background: var(--blue); color: #fff; box-shadow: 0 2px 6px rgba(2,132,199,0.25); }
+
     /* TAB 1: SCAN PRESENSI */
     .scan-wrapper { max-width: 480px; margin: 0 auto; }
     #reader {
@@ -81,6 +94,7 @@
       display: none; margin-bottom: 16px; font-size: 14px; line-height: 1.4;
     }
     .success { background: #dcfce7; color: #166534; display: block; }
+    .info-pulang { background: #e0f2fe; color: #075985; display: block; }
     .warning { background: #fef9c3; color: #854d0e; display: block; }
     .error { background: #fee2e2; color: #991b1b; display: block; }
 
@@ -89,19 +103,20 @@
     .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .log-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
+      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; gap: 8px;
     }
 
     /* TAB 2: REKAP KEHADIRAN */
-    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .stat-card {
       background: #fff; padding: 16px 20px; border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);
     }
     .stat-card.warn { border-left-color: #eab308; }
+    .stat-card.blue { border-left-color: var(--blue); }
     .stat-card.mute { border-left-color: #94a3b8; }
-    .stat-label { font-size: 12px; color: #64748b; font-weight: 700; }
-    .stat-val { font-size: 26px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+    .stat-label { font-size: 11.5px; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 25px; font-weight: 700; color: #0f172a; margin-top: 4px; }
 
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -152,7 +167,7 @@
   <div class="header-wib">
     <div>
       <div class="school-title">PRESENSI DIGITAL SISWA</div>
-      <div class="school-sub">SMK NU 1 Kedungpring</div>
+      <div class="school-sub">SMK NU 1 Kedungpring • Masuk Maks. 07:00 WIB</div>
     </div>
     <div class="clock-box">
       <div class="clock-time" id="jamWib">--:--:-- WIB</div>
@@ -169,11 +184,18 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- TAB 1: SCAN PRESENSI                                      -->
+  <!-- TAB 1: SCAN PRESENSI (MASUK & PULANG)                     -->
   <!-- ========================================================= -->
   <div id="tab-scan" class="section active">
     <div class="panel-box scan-wrapper">
-      <h2 style="text-align:center;">Scan QR Code Siswa</h2>
+      <h2 id="judulScan" style="text-align:center;">Scan Absen Masuk</h2>
+
+      <!-- Pilihan Mode Absen Masuk / Absen Pulang -->
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active-masuk" id="btnModeMasuk" onclick="setModeScan('MASUK')">Absen Masuk</button>
+        <button type="button" class="mode-btn" id="btnModePulang" onclick="setModeScan('PULANG')">Absen Pulang</button>
+      </div>
+
       <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk mulai memindai</div>
 
       <div class="cam-controls">
@@ -190,7 +212,7 @@
       </div>
 
       <div class="log-list">
-        <strong>Kehadiran Terbaru Hari Ini (WIB)</strong>
+        <strong>Aktivitas Presensi Hari Ini (WIB)</strong>
         <div id="daftarHadir" style="margin-top:8px;">Memuat data...</div>
       </div>
     </div>
@@ -206,8 +228,12 @@
         <div class="stat-val" id="statHadir">0</div>
       </div>
       <div class="stat-card warn">
-        <div class="stat-label">TERLAMBAT</div>
+        <div class="stat-label">TERLAMBAT (>07:00)</div>
         <div class="stat-val" id="statTerlambat">0</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">SUDAH PULANG</div>
+        <div class="stat-val" id="statPulang">0</div>
       </div>
       <div class="stat-card mute">
         <div class="stat-label">BELUM ABSEN</div>
@@ -240,12 +266,13 @@
               <th>NIS</th>
               <th>Nama Siswa</th>
               <th>Kelas</th>
-              <th>Jam Masuk (WIB)</th>
+              <th>Jam Masuk</th>
+              <th>Jam Pulang</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody id="tabelRekapBody">
-            <tr><td colspan="6">Memuat data rekap...</td></tr>
+            <tr><td colspan="7">Memuat data rekap...</td></tr>
           </tbody>
         </table>
       </div>
@@ -275,7 +302,6 @@
   <!-- TAB 4: ADMIN PANEL (LOGIN & KELOLA DATA)                  -->
   <!-- ========================================================= -->
   <div id="tab-admin" class="section">
-    <!-- Form Login -->
     <div id="adminLoginBox" class="login-card">
       <h2 style="text-align:center;">Login Admin</h2>
       <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
@@ -295,7 +321,6 @@
       </form>
     </div>
 
-    <!-- Konten Dashboard Setelah Login -->
     <div id="adminDashboardBox" style="display:none;">
       <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
@@ -352,7 +377,7 @@
         </div>
       </div>
 
-      <!-- Hapus Log Presensi Hari Ini (Jika Ada Kesalahan Scan) -->
+      <!-- Kelola Log Presensi Hari Ini -->
       <div class="panel-box">
         <h3>Kelola Log Presensi Hari Ini (WIB)</h3>
         <div style="overflow-x:auto; max-height:300px;">
@@ -360,7 +385,8 @@
             <thead>
               <tr>
                 <th>Tanggal</th>
-                <th>Jam (WIB)</th>
+                <th>Masuk</th>
+                <th>Pulang</th>
                 <th>Nama Siswa</th>
                 <th>Kelas</th>
                 <th>Status</th>
@@ -368,7 +394,7 @@
               </tr>
             </thead>
             <tbody id="tabelAdminPresensi">
-              <tr><td colspan="6">Memuat log presensi...</td></tr>
+              <tr><td colspan="7">Memuat log presensi...</td></tr>
             </tbody>
           </table>
         </div>
@@ -384,11 +410,12 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Batas jam masuk sekolah dalam format WIB (HH:MM:SS)
-    const BATAS_JAM_MASUK = '07:15:00';
+    // Batas jam masuk sekolah: 07:00:00 WIB
+    const BATAS_JAM_MASUK = '07:00:00';
 
+    let modeScan = 'MASUK'; // 'MASUK' atau 'PULANG'
     let html5QrCode = null;
-    let arahKameraSaatIni = 'environment'; // 'environment' = belakang, 'user' = depan
+    let arahKameraSaatIni = 'environment';
     let sedangMemproses = false;
     let semuaSiswa = [];
     let gabunganRekap = [];
@@ -416,7 +443,31 @@
 
     document.getElementById('rekapTanggal').value = dapatkanWaktuWIB().tanggalISO;
 
-    // Efek suara beep saat scan QR berhasil
+    // Otomatis pilih mode ABSEN PULANG jika dibuka di atas jam 12:00 siang WIB
+    if (dapatkanWaktuWIB().jam24 >= '12:00:00') {
+      setModeScan('PULANG');
+    }
+
+    function setModeScan(mode) {
+      modeScan = mode;
+      const btnMasuk = document.getElementById('btnModeMasuk');
+      const btnPulang = document.getElementById('btnModePulang');
+      const judul = document.getElementById('judulScan');
+
+      if (mode === 'MASUK') {
+        btnMasuk.className = 'mode-btn active-masuk';
+        btnPulang.className = 'mode-btn';
+        judul.textContent = 'Scan Absen Masuk';
+        judul.style.color = '#0f766e';
+      } else {
+        btnMasuk.className = 'mode-btn';
+        btnPulang.className = 'mode-btn active-pulang';
+        judul.textContent = 'Scan Absen Pulang';
+        judul.style.color = '#0284c7';
+      }
+      document.getElementById('statusBox').style.display = 'none';
+    }
+
     function bunyiBeep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -447,11 +498,7 @@
     }
 
     async function muatDataMasterSiswa() {
-      const { data, error } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
-      if (error) {
-        console.error('Gagal memuat siswa:', error.message);
-        return;
-      }
+      const { data } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
       semuaSiswa = data || [];
       const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
 
@@ -463,7 +510,7 @@
     }
 
     // =========================================================================
-    // 3. KAMERA SCANNER QR (STABIL UNTUK HP & LAPTOP)
+    // 3. KAMERA SCANNER QR & PROSES PRESENSI (MASUK / PULANG)
     // =========================================================================
     async function mulaiKamera() {
       const btnStart = document.getElementById('btnStart');
@@ -489,7 +536,6 @@
             () => {}
           );
         } catch (errMode) {
-          // Cadangan jika perangkat tidak memiliki kamera belakang (misal laptop)
           arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
           await html5QrCode.start(
             { facingMode: arahKameraSaatIni },
@@ -532,6 +578,7 @@
 
       tampilkanStatus('Memeriksa data siswa...', 'warning');
       try {
+        // 1. Validasi siswa berdasarkan NIS
         const { data: siswa, error: errSiswa } = await db
           .from('siswa')
           .select('id, nama, kelas')
@@ -544,28 +591,66 @@
         }
 
         const wib = dapatkanWaktuWIB();
-        const statusKehadiran = wib.jam24 > BATAS_JAM_MASUK ? 'Terlambat' : 'Hadir';
 
-        const { error: errPresensi } = await db
-          .from('presensi')
-          .insert([{
-            siswa_id: siswa.id,
-            tanggal: wib.tanggalISO,
-            waktu_masuk: wib.jam24,
-            status: statusKehadiran
-          }]);
+        // 2. LOGIKA MODE ABSEN MASUK
+        if (modeScan === 'MASUK') {
+          const statusKehadiran = wib.jam24 > BATAS_JAM_MASUK ? 'Terlambat' : 'Hadir';
 
-        if (errPresensi) {
-          if (errPresensi.code === '23505') {
-            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah tercatat absen hari ini.`, 'warning');
+          const { error: errPresensi } = await db
+            .from('presensi')
+            .insert([{
+              siswa_id: siswa.id,
+              tanggal: wib.tanggalISO,
+              waktu_masuk: wib.jam24,
+              status: statusKehadiran
+            }]);
+
+          if (errPresensi) {
+            if (errPresensi.code === '23505') {
+              tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah absen masuk hari ini.`, 'warning');
+            } else {
+              tampilkanStatus('Gagal menyimpan: ' + errPresensi.message, 'error');
+            }
           } else {
-            tampilkanStatus('Gagal menyimpan: ' + errPresensi.message, 'error');
+            bunyiBeep();
+            tampilkanStatus(`MASUK: ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB.`, 'success');
+            document.getElementById('inputNis').value = '';
+            muatLogHariIni();
           }
+
+        // 3. LOGIKA MODE ABSEN PULANG
         } else {
-          bunyiBeep();
-          tampilkanStatus(`Berhasil! ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB.`, 'success');
-          document.getElementById('inputNis').value = '';
-          muatLogHariIni();
+          // Cek apakah siswa sudah absen masuk hari ini
+          const { data: catatanHariIni } = await db
+            .from('presensi')
+            .select('id, waktu_masuk, waktu_pulang')
+            .eq('siswa_id', siswa.id)
+            .eq('tanggal', wib.tanggalISO)
+            .maybeSingle();
+
+          if (!catatanHariIni) {
+            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) belum tercatat ABSEN MASUK hari ini!`, 'error');
+            return;
+          }
+
+          if (catatanHariIni.waktu_pulang) {
+            tampilkanStatus(`${siswa.nama} sudah tercatat pulang pada pukul ${catatanHariIni.waktu_pulang.slice(0, 5)} WIB.`, 'warning');
+            return;
+          }
+
+          const { error: errPulang } = await db
+            .from('presensi')
+            .update({ waktu_pulang: wib.jam24 })
+            .eq('id', catatanHariIni.id);
+
+          if (errPulang) {
+            tampilkanStatus('Gagal mencatat pulang: ' + errPulang.message, 'error');
+          } else {
+            bunyiBeep();
+            tampilkanStatus(`PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`, 'info-pulang');
+            document.getElementById('inputNis').value = '';
+            muatLogHariIni();
+          }
         }
       } finally {
         setTimeout(() => { sedangMemproses = false; }, 2200);
@@ -582,25 +667,28 @@
       const hariIniWIB = dapatkanWaktuWIB().tanggalISO;
       const { data } = await db
         .from('presensi')
-        .select('waktu_masuk, status, siswa(nama, kelas)')
+        .select('waktu_masuk, waktu_pulang, status, siswa(nama, kelas)')
         .eq('tanggal', hariIniWIB)
         .order('created_at', { ascending: false })
         .limit(6);
 
       const container = document.getElementById('daftarHadir');
       if (!data || data.length === 0) {
-        container.innerHTML = '<p style="color:#64748b; font-size:13px;">Belum ada siswa yang melakukan presensi hari ini.</p>';
+        container.innerHTML = '<p style="color:#64748b; font-size:13px;">Belum ada aktivitas presensi hari ini.</p>';
         return;
       }
 
-      container.innerHTML = data.map(item => `
-        <div class="log-item">
-          <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
-          <span style="color:${item.status === 'Terlambat' ? '#b45309' : '#0f766e'}; font-weight:600;">
-            ${item.waktu_masuk.slice(0, 5)} WIB • ${item.status}
-          </span>
-        </div>
-      `).join('');
+      container.innerHTML = data.map(item => {
+        const infoPulang = item.waktu_pulang ? ` | Pulang ${item.waktu_pulang.slice(0, 5)}` : '';
+        return `
+          <div class="log-item">
+            <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
+            <span style="color:${item.status === 'Terlambat' ? '#b45309' : '#0f766e'}; font-weight:600; text-align:right;">
+              Masuk ${item.waktu_masuk.slice(0, 5)}${infoPulang} WIB
+            </span>
+          </div>
+        `;
+      }).join('');
     }
 
     // =========================================================================
@@ -612,7 +700,7 @@
 
       const { data: dataPresensi } = await db
         .from('presensi')
-        .select('id, siswa_id, waktu_masuk, status')
+        .select('id, siswa_id, waktu_masuk, waktu_pulang, status')
         .eq('tanggal', tanggalDipilih);
 
       const mapPresensi = new Map();
@@ -621,11 +709,11 @@
       gabunganRekap = semuaSiswa.map(s => {
         const log = mapPresensi.get(s.id);
         return {
-          presensi_id: log ? log.id : null,
           nis: s.nis,
           nama: s.nama,
           kelas: s.kelas,
-          waktu: log ? log.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+          masuk: log ? log.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+          pulang: (log && log.waktu_pulang) ? log.waktu_pulang.slice(0, 5) + ' WIB' : '-',
           status: log ? log.status : 'Belum Absen'
         };
       });
@@ -640,13 +728,14 @@
       const perKelas = gabunganRekap.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
       document.getElementById('statHadir').textContent = perKelas.filter(r => r.status === 'Hadir').length;
       document.getElementById('statTerlambat').textContent = perKelas.filter(r => r.status === 'Terlambat').length;
+      document.getElementById('statPulang').textContent = perKelas.filter(r => r.pulang !== '-').length;
       document.getElementById('statBelum').textContent = perKelas.filter(r => r.status === 'Belum Absen').length;
 
       const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
       const tbody = document.getElementById('tabelRekapBody');
 
       if (hasil.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
         return;
       }
 
@@ -661,7 +750,8 @@
             <td style="font-family:monospace;">${r.nis}</td>
             <td><strong>${r.nama}</strong></td>
             <td>${r.kelas}</td>
-            <td>${r.waktu}</td>
+            <td>${r.masuk}</td>
+            <td>${r.pulang}</td>
             <td><span class="badge ${badgeClass}">${r.status}</span></td>
           </tr>
         `;
@@ -680,9 +770,9 @@
 
       if (hasil.length === 0) return alert('Tidak ada data untuk diunduh.');
 
-      const header = ['No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Status'];
+      const header = ['No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Jam Pulang (WIB),Status'];
       const rows = hasil.map((r, i) =>
-        `${i + 1},"${tanggal}","${r.nis}","${r.nama}","${r.kelas}","${r.waktu}","${r.status}"`
+        `${i + 1},"${tanggal}","${r.nis}","${r.nama}","${r.kelas}","${r.masuk}","${r.pulang}","${r.status}"`
       );
 
       const csvContent = "data:text/csv;charset=utf-8," + [header, ...rows].join("\n");
@@ -797,18 +887,19 @@
       const hariIni = dapatkanWaktuWIB().tanggalISO;
       const { data: logs } = await db
         .from('presensi')
-        .select('id, tanggal, waktu_masuk, status, siswa(nama, kelas)')
+        .select('id, tanggal, waktu_masuk, waktu_pulang, status, siswa(nama, kelas)')
         .eq('tanggal', hariIni)
         .order('waktu_masuk', { ascending: false });
 
       const tbodyPresensi = document.getElementById('tabelAdminPresensi');
       if (!logs || logs.length === 0) {
-        tbodyPresensi.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada catatan presensi hari ini.</td></tr>';
+        tbodyPresensi.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada catatan presensi hari ini.</td></tr>';
       } else {
         tbodyPresensi.innerHTML = logs.map(l => `
           <tr>
             <td>${l.tanggal}</td>
-            <td>${l.waktu_masuk.slice(0, 5)} WIB</td>
+            <td>${l.waktu_masuk.slice(0, 5)}</td>
+            <td>${l.waktu_pulang ? l.waktu_pulang.slice(0, 5) : '-'}</td>
             <td><strong>${l.siswa.nama}</strong></td>
             <td>${l.siswa.kelas}</td>
             <td>${l.status}</td>

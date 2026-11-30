@@ -3,206 +3,297 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Generator Kartu Pelajar & QR Presensi</title>
-  <!-- Library Supabase & QRCode.js -->
+  <title>Sistem Presensi Digital - SMK NU 1 Kedungpring</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    :root {
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --bg: #f1f5f9;
-      --text: #1e293b;
-    }
-
+    :root { --primary: #0f766e; --primary-dark: #115e59; --bg: #f1f5f9; --text: #1e293b; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
 
-    /* Panel Kontrol (Tidak ikut tercetak) */
+    /* Navigasi Tab */
+    .nav-tabs {
+      max-width: 900px; margin: 0 auto 20px auto; display: flex; gap: 10px;
+      background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .tab-btn {
+      flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; font-size: 14px;
+      cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* Bagian Scan Presensi */
+    .scan-container {
+      max-width: 480px; margin: 0 auto; background: #fff; padding: 24px;
+      border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+    h2 { text-align: center; color: var(--primary); margin-bottom: 16px; font-size: 20px; }
+    #reader {
+      width: 100%; min-height: 260px; background: #0f172a; border-radius: 12px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center; color: #94a3b8;
+    }
+    .cam-controls { display: flex; gap: 8px; margin: 12px 0 16px 0; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 12px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #64748b; }
+
+    .status-box { padding: 14px; border-radius: 10px; text-align: center; font-weight: 600; display: none; margin-bottom: 16px; font-size: 14px; }
+    .success { background: #dcfce7; color: #166534; display: block; }
+    .warning { background: #fef9c3; color: #854d0e; display: block; }
+    .error { background: #fee2e2; color: #991b1b; display: block; }
+
+    .manual-box { display: flex; gap: 8px; }
+    input, select { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .manual-box input { flex: 1; }
+
+    .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .log-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+
+    /* Bagian Generator Kartu */
+    .kartu-section { display: none; max-width: 1000px; margin: 0 auto; }
     .toolbar {
-      max-width: 1000px; margin: 0 auto 24px auto; background: #fff; padding: 20px;
-      border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
     }
-    .toolbar h2 { font-size: 18px; color: var(--primary); }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    select, input, button {
-      padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px;
-    }
-    button.btn-print {
-      background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer;
-    }
-    button.btn-print:hover { background: var(--primary-dark); }
-
-    /* Grid Kartu */
-    .card-grid {
-      max-width: 1000px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;
-    }
-
-    /* Desain Kartu Ukuran Standar ID Card (85.6mm x 54mm) */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
     .id-card {
-      width: 85.6mm; height: 54mm; background: #ffffff; border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #cbd5e1;
-      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
-      position: relative; page-break-inside: avoid; break-inside: avoid;
+      width: 85.6mm; height: 54mm; background: #fff; border-radius: 10px; border: 1px solid #cbd5e1;
+      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid;
     }
-
-    .card-header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: white; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .school-name { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
-    .card-label { font-size: 9px; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; }
-
-    .card-body {
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px;
-    }
-    .student-info { flex: 1; overflow: hidden; }
-    .student-name { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 4px; line-height: 1.2; }
-    .student-meta { font-size: 11px; color: #475569; margin-bottom: 2px; }
+    .card-header { background: var(--primary); color: #fff; padding: 8px 14px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .card-body { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px; }
+    .student-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .student-meta { font-size: 11px; color: #475569; }
     .student-nis { font-family: monospace; font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 4px; }
+    .qr-wrapper { padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .card-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 4px; font-size: 8.5px; color: #64748b; text-align: center; }
 
-    .qr-wrapper {
-      background: #fff; padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
-    }
-
-    .card-footer {
-      background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 4px 14px;
-      font-size: 8.5px; color: #64748b; text-align: center;
-    }
-
-    /* Pengaturan Khusus Saat Dicetak / Save as PDF */
     @media print {
       body { background: #fff; padding: 0; }
-      .toolbar { display: none !important; }
-      .card-grid {
-        display: grid; grid-template-columns: repeat(2, 85.6mm); gap: 8mm;
-        justify-content: center; padding: 10mm 0;
-      }
-      .id-card { box-shadow: none; border: 1px dashed #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .nav-tabs, .scan-container, .toolbar { display: none !important; }
+      .kartu-section { display: block !important; }
+      .card-grid { grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; }
+      .id-card { border: 1px dashed #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Toolbar Filter & Cetak -->
-  <div class="toolbar">
-    <div>
-      <h2>Generator Kartu & QR Siswa</h2>
-      <p style="font-size: 13px; color: #64748b; margin-top: 2px;">Data diambil otomatis dari Supabase</p>
+  <!-- Menu Navigasi -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" id="tabScan" onclick="bukaTab('scan')">Scan Presensi</button>
+    <button class="tab-btn" id="tabKartu" onclick="bukaTab('kartu')">Cetak Kartu & QR</button>
+  </div>
+
+  <!-- TAB 1: SCAN PRESENSI -->
+  <div id="sectionScan" class="scan-container">
+    <h2>Scan Presensi Siswa</h2>
+    <div id="reader">Klik tombol di bawah untuk menyalakan kamera</div>
+    <div class="cam-controls">
+      <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
+      <button class="btn btn-secondary" id="btnStop" onclick="hentikanKamera()" style="display:none;">Matikan</button>
     </div>
-    <div class="controls">
-      <select id="filterKelas" onchange="renderKartu()">
-        <option value="SEMUA">Semua Kelas</option>
-      </select>
-      <input type="text" id="cariNama" placeholder="Cari nama / NIS..." oninput="renderKartu()">
-      <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
+
+    <div id="statusBox" class="status-box"></div>
+
+    <div class="manual-box">
+      <input type="text" id="inputNis" placeholder="Atau ketik NIS manual...">
+      <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+    </div>
+
+    <div class="log-list">
+      <strong>Kehadiran Terbaru Hari Ini</strong>
+      <div id="daftarHadir" style="margin-top:8px;">Memuat data...</div>
     </div>
   </div>
 
-  <!-- Container Kartu -->
-  <div id="cardGrid" class="card-grid">
-    <p style="color: #64748b;">Memuat data siswa dari Supabase...</p>
+  <!-- TAB 2: CETAK KARTU -->
+  <div id="sectionKartu" class="kartu-section">
+    <div class="toolbar">
+      <strong>Generator Kartu & QR Siswa</strong>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filterKelas" onchange="renderKartu()">
+          <option value="SEMUA">Semua Kelas</option>
+        </select>
+        <input type="text" id="cariNama" placeholder="Cari nama / NIS..." oninput="renderKartu()">
+        <button class="btn" onclick="window.print()">Cetak / PDF</button>
+      </div>
+    </div>
+    <div id="cardGrid" class="card-grid">Memuat data siswa...</div>
   </div>
 
   <script>
-    // SAMAKAN DENGAN KREDENSIAL SUPABASE DI INDEX.HTML
+    // GANTI DENGAN URL & ANON KEY SUPABASE ANDA
     const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    let html5QrCode = null;
+    let sedangMemproses = false;
     let semuaSiswa = [];
 
-    // 1. Ambil seluruh data siswa dari Supabase
-    async function muatDataSiswa() {
-      const { data, error } = await db
-        .from('siswa')
-        .select('id, nis, nama, kelas')
-        .order('kelas', { ascending: true })
-        .order('nama', { ascending: true });
+    // Pindah Tab
+    function bukaTab(tab) {
+      document.getElementById('sectionScan').style.display = tab === 'scan' ? 'block' : 'none';
+      document.getElementById('sectionKartu').style.display = tab === 'kartu' ? 'block' : 'none';
+      document.getElementById('tabScan').classList.toggle('active', tab === 'scan');
+      document.getElementById('tabKartu').classList.toggle('active', tab === 'kartu');
 
-      const grid = document.getElementById('cardGrid');
-      if (error) {
-        grid.innerHTML = `<p style="color:red;">Gagal memuat data: ${error.message}</p>`;
-        return;
+      if (tab === 'kartu' && semuaSiswa.length === 0) {
+        muatDataSiswa();
       }
+    }
 
+    // Kontrol Kamera QR
+    async function mulaiKamera() {
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+      try {
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        btnStart.textContent = "Membuka kamera...";
+        btnStart.disabled = true;
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => prosesPresensi(decodedText),
+          () => {}
+        );
+
+        btnStart.style.display = "none";
+        btnStop.style.display = "block";
+      } catch (err) {
+        btnStart.textContent = "Aktifkan Kamera QR";
+        btnStart.disabled = false;
+        tampilkanStatus("Gagal membuka kamera. Pastikan izin kamera diizinkan & buka lewat link HTTPS GitHub Pages.", "error");
+      }
+    }
+
+    async function hentikanKamera() {
+      if (html5QrCode) {
+        await html5QrCode.stop();
+        document.getElementById('reader').innerHTML = "Kamera dimatikan";
+        document.getElementById('btnStart').style.display = "block";
+        document.getElementById('btnStart').textContent = "Aktifkan Kamera QR";
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnStop').style.display = "none";
+      }
+    }
+
+    // Proses Catat Presensi
+    async function prosesPresensi(kodeScan) {
+      if (!kodeScan || sedangMemproses) return;
+      sedangMemproses = true;
+
+      tampilkanStatus("Memeriksa data siswa...", "warning");
+      try {
+        const { data: siswa, error: errSiswa } = await db
+          .from('siswa')
+          .select('id, nama, kelas')
+          .eq('nis', kodeScan.trim())
+          .single();
+
+        if (errSiswa || !siswa) {
+          tampilkanStatus(`NIS "${kodeScan}" tidak terdaftar!`, 'error');
+          return;
+        }
+
+        const { error: errPresensi } = await db
+          .from('presensi')
+          .insert([{ siswa_id: siswa.id, status: 'Hadir' }]);
+
+        if (errPresensi) {
+          if (errPresensi.code === '23505') {
+            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah absen hari ini.`, 'warning');
+          } else {
+            tampilkanStatus('Error: ' + errPresensi.message, 'error');
+          }
+        } else {
+          tampilkanStatus(`Berhasil! ${siswa.nama} (${siswa.kelas}) HADIR.`, 'success');
+          document.getElementById('inputNis').value = '';
+          muatLogHariIni();
+        }
+      } finally {
+        setTimeout(() => { sedangMemproses = false; }, 2500);
+      }
+    }
+
+    function tampilkanStatus(pesan, tipe) {
+      const box = document.getElementById('statusBox');
+      box.textContent = pesan;
+      box.className = `status-box ${tipe}`;
+    }
+
+    async function muatLogHariIni() {
+      const hariIni = new Date().toISOString().split('T')[0];
+      const { data } = await db
+        .from('presensi')
+        .select('waktu_masuk, siswa(nama, kelas)')
+        .eq('tanggal', hariIni)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      const container = document.getElementById('daftarHadir');
       if (!data || data.length === 0) {
-        grid.innerHTML = `<p>Belum ada data siswa di tabel Supabase.</p>`;
+        container.innerHTML = '<p style="color:#64748b;font-size:13px;">Belum ada kehadiran hari ini.</p>';
         return;
       }
+      container.innerHTML = data.map(item => `
+        <div class="log-item">
+          <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
+          <span style="color:#0f766e;font-weight:600;">${item.waktu_masuk.slice(0, 5)}</span>
+        </div>
+      `).join('');
+    }
 
-      semuaSiswa = data;
-      isiDropdownKelas(data);
+    // Muat & Render Kartu QR
+    async function muatDataSiswa() {
+      const { data } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
+      semuaSiswa = data || [];
+      const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
+      const select = document.getElementById('filterKelas');
+      daftarKelas.forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k; opt.textContent = k; select.appendChild(opt);
+      });
       renderKartu();
     }
 
-    // 2. Isi opsi filter kelas secara otomatis
-    function isiDropdownKelas(data) {
-      const daftarKelas = [...new Set(data.map(s => s.kelas))];
-      const select = document.getElementById('filterKelas');
-      daftarKelas.forEach(kelas => {
-        const opt = document.createElement('option');
-        opt.value = kelas;
-        opt.textContent = kelas;
-        select.appendChild(opt);
-      });
-    }
-
-    // 3. Render Kartu & Generate QR Code per Siswa
     function renderKartu() {
-      const kelasDipilih = document.getElementById('filterKelas').value;
-      const kataKunci = document.getElementById('cariNama').value.toLowerCase();
+      const kelas = document.getElementById('filterKelas').value;
+      const cari = document.getElementById('cariNama').value.toLowerCase();
       const grid = document.getElementById('cardGrid');
 
-      const hasilFilter = semuaSiswa.filter(s => {
-        const cocokKelas = kelasDipilih === 'SEMUA' || s.kelas === kelasDipilih;
-        const cocokCari = s.nama.toLowerCase().includes(kataKunci) || s.nis.toLowerCase().includes(kataKunci);
-        return cocokKelas && cocokCari;
-      });
+      const filtered = semuaSiswa.filter(s =>
+        (kelas === 'SEMUA' || s.kelas === kelas) &&
+        (s.nama.toLowerCase().includes(cari) || s.nis.toLowerCase().includes(cari))
+      );
 
-      if (hasilFilter.length === 0) {
-        grid.innerHTML = `<p style="color:#64748b;">Tidak ada siswa yang sesuai filter.</p>`;
-        return;
-      }
-
-      // Buat kerangka HTML kartu
-      grid.innerHTML = hasilFilter.map((siswa, idx) => `
+      grid.innerHTML = filtered.map((s, i) => `
         <div class="id-card">
-          <div class="card-header">
-            <span class="school-name">SMK NU 1 KEDUNGPRING</span>
-            <span class="card-label">PRESENSI</span>
-          </div>
+          <div class="card-header"><span>SMK NU 1 KEDUNGPRING</span><span>PRESENSI</span></div>
           <div class="card-body">
-            <div class="student-info">
-              <div class="student-name">${siswa.nama}</div>
-              <div class="student-meta">Kelas: <strong>${siswa.kelas}</strong></div>
-              <div class="student-nis">NIS: ${siswa.nis}</div>
+            <div>
+              <div class="student-name">${s.nama}</div>
+              <div class="student-meta">Kelas: <strong>${s.kelas}</strong></div>
+              <div class="student-nis">NIS: ${s.nis}</div>
             </div>
-            <div class="qr-wrapper" id="qr-${idx}"></div>
+            <div class="qr-wrapper" id="qr-${i}"></div>
           </div>
-          <div class="card-footer">
-            Pindai QR Code ini pada perangkat presensi sekolah
-          </div>
+          <div class="card-footer">Pindai QR Code ini pada perangkat presensi sekolah</div>
         </div>
       `).join('');
 
-      // Generate gambar QR Code setelah elemen DOM tersedia
-      hasilFilter.forEach((siswa, idx) => {
-        new QRCode(document.getElementById(`qr-${idx}`), {
-          text: siswa.nis, // Isi QR adalah NIS agar langsung terbaca oleh index.html
-          width: 76,
-          height: 76,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff",
-          correctLevel: QRCode.CorrectLevel.M
-        });
+      filtered.forEach((s, i) => {
+        new QRCode(document.getElementById(`qr-${i}`), { text: s.nis, width: 72, height: 72 });
       });
     }
 
-    muatDataSiswa();
+    muatLogHariIni();
   </script>
 </body>
 </html>

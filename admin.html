@@ -953,7 +953,41 @@
         </div>
       </div>
 
-      <!-- SUB-ADMIN 6: INPUT IZIN/SAKIT & LOG PRESENSI -->
+
+      <!-- MODAL EDIT WALI MURID & T.T.L SISWA -->
+      <div id="modalEditWaliSiswa" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px; z-index:999;" onclick="if(event.target===this) tutupModalEditWaliSiswa()">
+        <div style="background:#fff; width:100%; max-width:480px; border-radius:14px; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.22); max-height:90vh; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">Edit Wali Murid & T.T.L</h3>
+              <div id="subModalEditWali" style="font-size:12px; color:#64748b; margin-top:2px;"></div>
+            </div>
+            <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="tutupModalEditWaliSiswa()">Tutup</button>
+          </div>
+          <form id="formEditWaliSiswa" onsubmit="simpanModalEditWaliSiswa(event)">
+            <input type="hidden" id="editWaliSiswaId">
+            <div class="form-group">
+              <label>Nama Orang Tua / Wali Murid</label>
+              <input type="text" id="editWaliNamaInput" placeholder="Contoh: Bapak Suparman" style="width:100%;">
+            </div>
+            <div class="form-group">
+              <label>Nomor WhatsApp Wali Murid</label>
+              <input type="tel" id="editWaliWaInput" placeholder="Contoh: 081234567890" style="width:100%;">
+            </div>
+            <div class="form-group">
+              <label>Tempat, Tanggal Lahir (T.T.L)</label>
+              <input type="text" id="editWaliTtlInput" placeholder="Contoh: Lamongan, 15 Agustus 2008" style="width:100%;">
+            </div>
+            <p id="statusModalEditWali" style="font-size:12.5px; color:#dc2626; margin-bottom:10px; min-height:18px;"></p>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" class="btn btn-secondary" onclick="tutupModalEditWaliSiswa()">Batal</button>
+              <button type="submit" class="btn" id="btnSimpanModalEditWali">Simpan Perubahan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+            <!-- SUB-ADMIN 6: INPUT IZIN/SAKIT & LOG PRESENSI -->
       <div id="adm-pane-presensi" class="adm-pane">
         <div class="panel-box">
           <h3>Input Siswa Izin / Sakit</h3>
@@ -2255,7 +2289,7 @@
           <td>
             <div style="font-size:12.5px;"><strong>${s.nama_wali || '-'}</strong></div>
             <div style="font-size:11.5px; color:#0f766e;">${s.wa_wali || '-'}</div>
-            <button type="button" style="font-size:11px; padding:2px 6px; margin-top:3px; cursor:pointer;" onclick="editWaliSiswa('${s.id}', '${(s.nama_wali||'').replace(/'/g, '')}', '${(s.wa_wali||'').replace(/'/g, '')}', '${(s.ttl||'').replace(/'/g, '')}')">Edit Wali/TTL</button>
+            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 8px; margin-top:4px;" data-siswa-id="${s.id}" onclick="bukaModalEditWaliSiswaById(this.dataset.siswaId)">Edit Wali/TTL</button>
           </td>
           <td>
             <input type="file" accept="image/*" style="font-size:11px; padding:4px; max-width:155px;" onchange="uploadFotoSiswa('${s.id}', '${s.nis}', this)">
@@ -2433,22 +2467,56 @@
       if (hasil.length === 1) sel.value = hasil[0].id;
     }
 
-    async function editWaliSiswa(id, namaWaliLama, waLama, ttlLama) {
-      const namaWali = prompt('Masukkan Nama Orang Tua / Wali Murid:', namaWaliLama);
-      if (namaWali === null) return;
-      const waWali = prompt('Masukkan Nomor WhatsApp Wali Murid (contoh: 08123456789):', waLama);
-      if (waWali === null) return;
-      const ttlBaru = prompt('Tanggal Lahir Siswa (untuk login portal, contoh: Lamongan, 15 Agustus 2008):', ttlLama);
-      if (ttlBaru === null) return;
+    function bukaModalEditWaliSiswaById(siswaId) {
+      const s = semuaSiswa.find(item => String(item.id) === String(siswaId));
+      if (!s) return alert('Data siswa tidak ditemukan.');
+      document.getElementById('editWaliSiswaId').value = s.id;
+      document.getElementById('subModalEditWali').textContent = `${s.nama} • Kelas ${s.kelas} • NIS: ${s.nis || '-'}`;
+      document.getElementById('editWaliNamaInput').value = s.nama_wali || '';
+      document.getElementById('editWaliWaInput').value = s.wa_wali || '';
+      document.getElementById('editWaliTtlInput').value = s.ttl || '';
+      document.getElementById('statusModalEditWali').textContent = '';
+      document.getElementById('modalEditWaliSiswa').style.display = 'flex';
+      setTimeout(() => document.getElementById('editWaliNamaInput').focus(), 50);
+    }
+
+    function tutupModalEditWaliSiswa() {
+      document.getElementById('modalEditWaliSiswa').style.display = 'none';
+    }
+
+    async function simpanModalEditWaliSiswa(e) {
+      e.preventDefault();
+      const id = document.getElementById('editWaliSiswaId').value;
+      const namaWali = document.getElementById('editWaliNamaInput').value.trim();
+      const waWali = document.getElementById('editWaliWaInput').value.trim();
+      const ttlBaru = document.getElementById('editWaliTtlInput').value.trim();
+      const statusEl = document.getElementById('statusModalEditWali');
+      const btn = document.getElementById('btnSimpanModalEditWali');
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      statusEl.textContent = '';
 
       const { error } = await db.from('siswa').update({
-        nama_wali: namaWali.trim(),
-        wa_wali: waWali.trim(),
-        ttl: ttlBaru.trim()
+        nama_wali: namaWali,
+        wa_wali: waWali,
+        ttl: ttlBaru
       }).eq('id', id);
 
-      if (error) alert('Gagal memperbarui data: ' + error.message);
-      else muatTabelAdmin();
+      btn.disabled = false;
+      btn.textContent = 'Simpan Perubahan';
+
+      if (error) {
+        statusEl.textContent = 'Gagal memperbarui data: ' + error.message;
+      } else {
+        tutupModalEditWaliSiswa();
+        const adminStatus = document.getElementById('statusAdminSiswa');
+        if (adminStatus) {
+          adminStatus.style.color = '#0f766e';
+          adminStatus.textContent = 'Data wali murid & T.T.L siswa berhasil diperbarui!';
+        }
+        muatTabelAdmin();
+      }
     }
 
     // --- TEMPLATE & IMPORT EXCEL ---

@@ -264,8 +264,13 @@
     }
     .kp-qr-note { font-size: 4.5pt; color: #334155; font-weight: 700; line-height: 1.2; max-width: 21mm; }
     .kp-qr-box {
-      background: #fff; padding: 0.8mm; border: 0.3mm solid #94a3b8; border-radius: 2px;
+      background: #ffffff; padding: 1.5mm; border: 0.3mm solid #94a3b8; border-radius: 2px;
       display: flex; align-items: center; justify-content: center;
+      width: 16.5mm; height: 16.5mm; flex-shrink: 0;
+    }
+    .kp-qr-box img, .kp-qr-box canvas {
+      width: 100% !important; height: 100% !important;
+      image-rendering: pixelated; image-rendering: crisp-edges;
     }
 
     /* TAB 4: ADMIN PANEL */
@@ -740,10 +745,15 @@
         if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
         html5QrCode = new Html5Qrcode("reader");
 
+        const camConfig = {
+          fps: 15,
+          qrbox: { width: 230, height: 230 },
+          aspectRatio: 1.0
+        };
         try {
           await html5QrCode.start(
             { facingMode: arahKameraSaatIni },
-            { fps: 10, qrbox: { width: 220, height: 220 } },
+            camConfig,
             (decodedText) => prosesPresensi(decodedText),
             () => {}
           );
@@ -751,7 +761,7 @@
           arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
           await html5QrCode.start(
             { facingMode: arahKameraSaatIni },
-            { fps: 10, qrbox: { width: 220, height: 220 } },
+            camConfig,
             (decodedText) => prosesPresensi(decodedText),
             () => {}
           );
@@ -789,11 +799,21 @@
       tampilkanStatus('Memeriksa data siswa...', 'warning');
       try {
         const kode = kodeScan.trim();
-        const { data: siswa, error: errSiswa } = await db
+        let { data: siswa, error: errSiswa } = await db
           .from('siswa')
           .select('id, nama, kelas')
-          .or(`nis.eq."${kode}",nisn.eq."${kode}"`)
+          .eq('nis', kode)
           .maybeSingle();
+
+        if (!siswa) {
+          const resNisn = await db
+            .from('siswa')
+            .select('id, nama, kelas')
+            .eq('nisn', kode)
+            .maybeSingle();
+          siswa = resNisn.data;
+          errSiswa = resNisn.error;
+        }
 
         if (errSiswa || !siswa) {
           tampilkanStatus(`Kode "${kode}" tidak ditemukan di database!`, 'error');
@@ -1276,12 +1296,15 @@
       }).join('');
 
       filtered.forEach((s, i) => {
-        new QRCode(document.getElementById(`qr-${i}`), {
-          text: s.nis,
-          width: 48,
-          height: 48,
-          colorDark: "#0f172a",
-          colorLight: "#ffffff"
+        const el = document.getElementById(`qr-${i}`);
+        el.innerHTML = '';
+        new QRCode(el, {
+          text: String(s.nis).trim(),
+          width: 128,
+          height: 128,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.L
         });
       });
     }

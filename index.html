@@ -3,196 +3,760 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel - Presensi Digital</title>
+  <title>Sistem Presensi Digital - SMK NU 1 Kedungpring</title>
+  <!-- Library Supabase, QR Scanner, dan QR Generator -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    :root { --primary: #0f766e; --primary-dark: #115e59; --danger: #dc2626; --bg: #f1f5f9; --text: #1e293b; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
-
-    /* Halaman Login */
-    .login-box {
-      max-width: 400px; margin: 60px auto; background: #fff; padding: 32px;
-      border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --text: #1e293b;
     }
-    .login-box h2 { color: var(--primary); margin-bottom: 8px; text-align: center; }
-    .login-box p { font-size: 13px; color: #64748b; text-align: center; margin-bottom: 24px; }
-    .form-group { margin-bottom: 16px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+
+    /* Header Jam WIB */
+    .header-wib {
+      max-width: 1050px; margin: 0 auto 14px auto;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 16px 22px; border-radius: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+    }
+    .school-title { font-weight: 700; font-size: 18px; letter-spacing: 0.3px; }
+    .school-sub { font-size: 12.5px; opacity: 0.9; margin-top: 2px; }
+    .clock-box { text-align: right; }
+    .clock-time { font-size: 22px; font-weight: 700; font-family: monospace; letter-spacing: 0.5px; }
+    .clock-date { font-size: 12px; opacity: 0.9; }
+
+    /* Navigasi Tab Utama */
+    .nav-tabs {
+      max-width: 1050px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
+      background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .tab-btn {
+      flex: 1; min-width: 130px; padding: 11px 14px; border: none; border-radius: 8px;
+      font-weight: 600; font-size: 14px; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+    }
+    .tab-btn:hover { background: #f8fafc; color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* Container Umum */
+    .section { display: none; max-width: 1050px; margin: 0 auto; }
+    .section.active { display: block; }
+    .panel-box {
+      background: #fff; padding: 22px; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 20px;
+    }
+    h2, h3 { color: var(--primary); margin-bottom: 14px; }
+
+    /* Form & Tombol */
     input, select {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
     }
     .btn {
-      background: var(--primary); color: #fff; border: none; padding: 11px 16px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.15s;
     }
     .btn:hover { background: var(--primary-dark); }
-    .btn-full { width: 100%; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #64748b; }
     .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
-    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
 
-    /* Dashboard */
-    .dashboard { display: none; max-width: 1050px; margin: 0 auto; }
-    .topbar {
-      background: #fff; padding: 16px 24px; border-radius: 12px; margin-bottom: 20px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    /* TAB 1: SCAN PRESENSI */
+    .scan-wrapper { max-width: 480px; margin: 0 auto; }
+    #reader {
+      width: 100%; min-height: 260px; background: #0f172a; border-radius: 12px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; text-align: center; padding: 16px; font-size: 14px;
     }
-    .nav-links { display: flex; gap: 10px; align-items: center; }
-    .card {
-      background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    .cam-controls { display: flex; gap: 8px; margin: 12px 0 16px 0; flex-wrap: wrap; }
+    .status-box {
+      padding: 14px; border-radius: 10px; text-align: center; font-weight: 600;
+      display: none; margin-bottom: 16px; font-size: 14px; line-height: 1.4;
     }
-    .card h3 { font-size: 16px; color: var(--primary); margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+    .success { background: #dcfce7; color: #166534; display: block; }
+    .warning { background: #fef9c3; color: #854d0e; display: block; }
+    .error { background: #fee2e2; color: #991b1b; display: block; }
 
-    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
-    .toolbar-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
-    .toolbar-row input, .toolbar-row select { width: auto; min-width: 160px; }
+    .manual-box { display: flex; gap: 8px; }
+    .manual-box input { flex: 1; }
+    .log-list { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
+    }
 
+    /* TAB 2: REKAP KEHADIRAN */
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card {
+      background: #fff; padding: 16px 20px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);
+    }
+    .stat-card.warn { border-left-color: #eab308; }
+    .stat-card.mute { border-left-color: #94a3b8; }
+    .stat-label { font-size: 12px; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 26px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    th { background: #f8fafc; font-weight: 600; color: #475569; }
-    .badge { padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; }
-    .msg { font-size: 13px; margin-top: 10px; font-weight: 500; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .badge-hadir { background: #dcfce7; color: #166534; }
+    .badge-terlambat { background: #fef9c3; color: #854d0e; }
+    .badge-belum { background: #f1f5f9; color: #64748b; }
+
+    /* TAB 3: CETAK KARTU & QR */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .id-card {
+      width: 85.6mm; height: 54mm; background: #fff; border-radius: 10px; border: 1px solid #cbd5e1;
+      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid;
+    }
+    .card-header {
+      background: var(--primary); color: #fff; padding: 8px 14px;
+      display: flex; justify-content: space-between; font-size: 11px; font-weight: 700;
+    }
+    .card-body { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px; }
+    .student-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: #0f172a; }
+    .student-meta { font-size: 11px; color: #475569; }
+    .student-nis { font-family: monospace; font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 4px; }
+    .qr-wrapper { padding: 4px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
+    .card-footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 4px; font-size: 8.5px; color: #64748b; text-align: center; }
+
+    /* TAB 4: ADMIN PANEL */
+    .login-card { max-width: 400px; margin: 20px auto; background: #fff; padding: 28px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .form-group input { width: 100%; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+
+    /* Pengaturan Cetak PDF Kartu */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .header-wib, .nav-tabs, .panel-box { display: none !important; }
+      #tab-kartu { display: block !important; }
+      .card-grid { grid-template-columns: repeat(2, 85.6mm); gap: 8mm; justify-content: center; padding: 10mm 0; }
+      .id-card { border: 1px dashed #94a3b8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- 1. FORM LOGIN ADMIN -->
-  <div id="loginSection" class="login-box">
-    <h2>Login Admin Presensi</h2>
-    <p>Masuk menggunakan akun guru/staf yang terdaftar</p>
-    <form id="formLogin">
-      <div class="form-group">
-        <label>Email Admin</label>
-        <input type="email" id="emailLogin" placeholder="admin@sekolah.sch.id" required>
-      </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="passLogin" placeholder="••••••••" required>
-      </div>
-      <button type="submit" class="btn btn-full" id="btnLogin">Masuk Dashboard</button>
-      <p id="loginError" class="msg" style="color: #dc2626; text-align: center;"></p>
-    </form>
-    <div style="text-align: center; margin-top: 16px;">
-      <a href="index.html" style="font-size: 13px; color: #0f766e; text-decoration: none;">← Kembali ke Halaman Scan</a>
+  <!-- HEADER & JAM WIB REAL-TIME -->
+  <div class="header-wib">
+    <div>
+      <div class="school-title">PRESENSI DIGITAL SISWA</div>
+      <div class="school-sub">SMK NU 1 Kedungpring</div>
+    </div>
+    <div class="clock-box">
+      <div class="clock-time" id="jamWib">--:--:-- WIB</div>
+      <div class="clock-date" id="tanggalWib">Memuat tanggal...</div>
     </div>
   </div>
 
-  <!-- 2. DASHBOARD UTAMA (TAMPIL SETELAH LOGIN) -->
-  <div id="dashboardSection" class="dashboard">
-    <div class="topbar">
-      <div>
-        <strong style="font-size: 18px; color: var(--primary);">Dashboard Admin Presensi</strong>
-        <div id="adminEmail" style="font-size: 12px; color: #64748b;"></div>
+  <!-- NAVIGASI TAB -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="bukaTab('scan', this)">Scan Presensi</button>
+    <button class="tab-btn" onclick="bukaTab('rekap', this)">Rekap Kehadiran</button>
+    <button class="tab-btn" onclick="bukaTab('kartu', this)">Cetak Kartu & QR</button>
+    <button class="tab-btn" onclick="bukaTab('admin', this)">Admin Panel</button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: SCAN PRESENSI                                      -->
+  <!-- ========================================================= -->
+  <div id="tab-scan" class="section active">
+    <div class="panel-box scan-wrapper">
+      <h2 style="text-align:center;">Scan QR Code Siswa</h2>
+      <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk mulai memindai</div>
+
+      <div class="cam-controls">
+        <select id="pilihKamera" style="flex:1; display:none;"></select>
+        <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
+        <button class="btn btn-secondary" id="btnStop" onclick="hentikanKamera()" style="display:none;">Matikan</button>
       </div>
-      <div class="nav-links">
-        <a href="index.html" class="btn btn-outline" style="text-decoration: none;">Halaman Scan & Kartu</a>
-        <button class="btn" style="background: #475569;" onclick="logoutAdmin()">Keluar</button>
+
+      <div id="statusBox" class="status-box"></div>
+
+      <div class="manual-box">
+        <input type="text" id="inputNis" placeholder="Atau ketik NIS manual..." onkeypress="if(event.key==='Enter') prosesPresensi(this.value)">
+        <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+      </div>
+
+      <div class="log-list">
+        <strong>Kehadiran Terbaru Hari Ini (WIB)</strong>
+        <div id="daftarHadir" style="margin-top:8px;">Memuat data...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: REKAP KEHADIRAN                                    -->
+  <!-- ========================================================= -->
+  <div id="tab-rekap" class="section">
+    <div class="summary-cards">
+      <div class="stat-card">
+        <div class="stat-label">HADIR TEPAT WAKTU</div>
+        <div class="stat-val" id="statHadir">0</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label">TERLAMBAT</div>
+        <div class="stat-val" id="statTerlambat">0</div>
+      </div>
+      <div class="stat-card mute">
+        <div class="stat-label">BELUM ABSEN</div>
+        <div class="stat-val" id="statBelum">0</div>
       </div>
     </div>
 
-    <!-- BAGIAN A: REKAP KEHADIRAN -->
-    <div class="card">
-      <h3>Rekap Kehadiran Siswa</h3>
-      <div class="toolbar-row">
-        <input type="date" id="filterTanggal" onchange="muatRekapPresensi()">
-        <select id="filterKelasRekap" onchange="muatRekapPresensi()">
-          <option value="SEMUA">Semua Kelas</option>
-        </select>
-        <button class="btn" onclick="exportCSV()">Download Rekap (CSV / Excel)</button>
+    <div class="panel-box">
+      <div class="toolbar">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="rekapTanggal" onchange="muatRekapLengkap()">
+          <select id="rekapKelas" onchange="renderTabelRekap()">
+            <option value="SEMUA">Semua Kelas</option>
+          </select>
+          <select id="rekapStatus" onchange="renderTabelRekap()">
+            <option value="SEMUA">Semua Status</option>
+            <option value="Hadir">Hadir</option>
+            <option value="Terlambat">Terlambat</option>
+            <option value="Belum Absen">Belum Absen</option>
+          </select>
+        </div>
+        <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
       </div>
-      <div style="overflow-x: auto;">
+
+      <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
               <th>No</th>
-              <th>Tanggal</th>
-              <th>Waktu</th>
               <th>NIS</th>
               <th>Nama Siswa</th>
               <th>Kelas</th>
+              <th>Jam Masuk (WIB)</th>
               <th>Status</th>
-              <th>Aksi</th>
             </tr>
           </thead>
-          <tbody id="tabelRekap">
-            <tr><td colspan="8">Memuat data presensi...</td></tr>
+          <tbody id="tabelRekapBody">
+            <tr><td colspan="6">Memuat data rekap...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
+  </div>
 
-    <!-- BAGIAN B: KELOLA DATA MASTER SISWA -->
-    <div class="card">
-      <h3>Tambah & Kelola Data Siswa</h3>
-      <form id="formTambahSiswa" class="grid-form" style="margin-bottom: 16px;">
-        <div>
-          <label>NIS / NISN</label>
-          <input type="text" id="baruNis" placeholder="Contoh: 0084995783" required>
+  <!-- ========================================================= -->
+  <!-- TAB 3: GENERATOR KARTU & QR                               -->
+  <!-- ========================================================= -->
+  <div id="tab-kartu" class="section">
+    <div class="panel-box">
+      <div class="toolbar" style="margin-bottom:0;">
+        <strong>Generator Kartu & QR Siswa</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="filterKelas" onchange="renderKartu()">
+            <option value="SEMUA">Semua Kelas</option>
+          </select>
+          <input type="text" id="cariNama" placeholder="Cari nama / NIS..." oninput="renderKartu()">
+          <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
         </div>
-        <div>
-          <label>Nama Lengkap</label>
-          <input type="text" id="baruNama" placeholder="Nama lengkap siswa" required>
+      </div>
+    </div>
+    <div id="cardGrid" class="card-grid">Memuat kartu siswa...</div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 4: ADMIN PANEL (LOGIN & KELOLA DATA)                  -->
+  <!-- ========================================================= -->
+  <div id="tab-admin" class="section">
+    <!-- Form Login -->
+    <div id="adminLoginBox" class="login-card">
+      <h2 style="text-align:center;">Login Admin</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
+        Masuk untuk mengelola data siswa & menghapus log presensi
+      </p>
+      <form id="formLogin">
+        <div class="form-group">
+          <label>Email Admin</label>
+          <input type="email" id="emailLogin" placeholder="admin@sekolahskanusa.sch.id" required>
         </div>
-        <div>
-          <label>Kelas</label>
-          <input type="text" id="baruKelas" placeholder="Contoh: XII DKV" required>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="passLogin" placeholder="••••••••" required>
         </div>
-        <button type="submit" class="btn">Simpan Siswa</button>
+        <button type="submit" class="btn" id="btnLogin" style="width:100%;">Masuk Dashboard</button>
+        <p id="loginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
       </form>
+    </div>
 
-      <!-- Import CSV Massal -->
-      <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 16px;">
-        <label>Import Data Siswa Massal (Format CSV: <code>nis,nama,kelas</code>)</label>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <input type="file" id="fileCsv" accept=".csv" style="background: #fff; flex: 1;">
-          <button type="button" class="btn" onclick="importCsvSiswa()">Upload CSV</button>
+    <!-- Konten Dashboard Setelah Login -->
+    <div id="adminDashboardBox" style="display:none;">
+      <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong style="color:var(--primary); font-size:16px;">Panel Pengelola Data</strong>
+          <div id="adminEmailLabel" style="font-size:12px; color:#64748b;"></div>
         </div>
-        <p id="statusSiswa" class="msg" style="color: #0f766e;"></p>
+        <button class="btn btn-secondary" onclick="logoutAdmin()">Keluar Admin</button>
       </div>
 
-      <div style="overflow-x: auto; max-height: 360px;">
-        <table>
-          <thead>
-            <tr>
-              <th>NIS</th>
-              <th>Nama Siswa</th>
-              <th>Kelas</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="tabelSiswa">
-            <tr><td colspan="4">Memuat daftar siswa...</td></tr>
-          </tbody>
-        </table>
+      <!-- Tambah & Import Siswa -->
+      <div class="panel-box">
+        <h3>Tambah & Import Data Siswa</h3>
+        <form id="formTambahSiswa" class="grid-form" style="margin-bottom:16px;">
+          <div>
+            <label style="font-size:12px; font-weight:600;">NIS / NISN</label>
+            <input type="text" id="baruNis" placeholder="Contoh: 0084995783" style="width:100%;" required>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Nama Lengkap</label>
+            <input type="text" id="baruNama" placeholder="Nama lengkap siswa" style="width:100%;" required>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:600;">Kelas</label>
+            <input type="text" id="baruKelas" placeholder="Contoh: XII DKV" style="width:100%;" required>
+          </div>
+          <button type="submit" class="btn">Simpan Siswa</button>
+        </form>
+
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px dashed #cbd5e1; margin-bottom:16px;">
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+            Import Massal CSV (Format kolom: <code>nis,nama,kelas</code>)
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="file" id="fileCsv" accept=".csv" style="flex:1;">
+            <button type="button" class="btn" onclick="importCsvSiswa()">Upload CSV</button>
+          </div>
+          <p id="statusAdminSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+        </div>
+
+        <div style="overflow-x:auto; max-height:350px;">
+          <table>
+            <thead>
+              <tr>
+                <th>NIS</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabelAdminSiswa">
+              <tr><td colspan="4">Memuat data siswa...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Hapus Log Presensi Hari Ini (Jika Ada Kesalahan Scan) -->
+      <div class="panel-box">
+        <h3>Kelola Log Presensi Tanggal Terpilih</h3>
+        <div style="overflow-x:auto; max-height:300px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Jam (WIB)</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tabelAdminPresensi">
+              <tr><td colspan="6">Memuat log presensi...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    // GANTI DENGAN URL & ANON KEY SUPABASE ANDA
+    // =========================================================================
+    // KONFIGURASI UTAMA (GANTI DENGAN URL & ANON KEY SUPABASE ANDA)
+    // =========================================================================
     const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let dataRekapAktif = [];
+    // Batas jam masuk sekolah dalam format WIB (HH:MM:SS)
+    const BATAS_JAM_MASUK = '07:15:00';
 
-    // Set default tanggal filter ke hari ini
-    document.getElementById('filterTanggal').value = new Date().toISOString().split('T')[0];
+    let html5QrCode = null;
+    let sedangMemproses = false;
+    let semuaSiswa = [];
+    let gabunganRekap = [];
 
-    // 1. Cek Status Sesi Login Saat Halaman Dibuka
-    async function cekSesi() {
-      const { data: { session } } = await db.auth.getSession();
-      if (session) {
-        tampilkanDashboard(session.user);
-      } else {
-        document.getElementById('loginSection').style.display = 'block';
-        document.getElementById('dashboardSection').style.display = 'none';
+    // =========================================================================
+    // 1. SINKRONISASI JAM WIB (Asia/Jakarta)
+    // =========================================================================
+    function dapatkanWaktuWIB() {
+      const now = new Date();
+      const tanggalISO = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const jam24 = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
+      const tanggalTeks = now.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      return { tanggalISO, jam24, tanggalTeks };
+    }
+
+    function perbaruiJamHeader() {
+      const wib = dapatkanWaktuWIB();
+      document.getElementById('jamWib').textContent = `${wib.jam24} WIB`;
+      document.getElementById('tanggalWib').textContent = wib.tanggalTeks;
+    }
+    setInterval(perbaruiJamHeader, 1000);
+    perbaruiJamHeader();
+
+    document.getElementById('rekapTanggal').value = dapatkanWaktuWIB().tanggalISO;
+
+    // Efek suara beep saat scan QR berhasil
+    function bunyiBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. NAVIGASI TAB
+    // =========================================================================
+    async function bukaTab(namaTab, tombol) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(`tab-${namaTab}`).classList.add('active');
+      if (tombol) tombol.classList.add('active');
+
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+
+      if (namaTab === 'rekap') muatRekapLengkap();
+      if (namaTab === 'kartu') renderKartu();
+      if (namaTab === 'admin') cekSesiAdmin();
+    }
+
+    async function muatDataMasterSiswa() {
+      const { data, error } = await db.from('siswa').select('id, nis, nama, kelas').order('kelas').order('nama');
+      if (error) {
+        console.error('Gagal memuat siswa:', error.message);
+        return;
+      }
+      semuaSiswa = data || [];
+      const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
+
+      ['filterKelas', 'rekapKelas'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="SEMUA">Semua Kelas</option>' +
+          daftarKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+      });
+    }
+
+    // =========================================================================
+    // 3. KAMERA SCANNER QR & PROSES PRESENSI
+    // =========================================================================
+    async function mulaiKamera() {
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+      const selectCam = document.getElementById('pilihKamera');
+
+      try {
+        btnStart.textContent = 'Membuka kamera...';
+        btnStart.disabled = true;
+
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+
+        // Deteksi daftar kamera yang tersedia di perangkat
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          throw new Error('Tidak ada kamera terdeteksi di perangkat ini.');
+        }
+
+        // Pilih kamera belakang jika tersedia, jika tidak pakai kamera pertama (laptop)
+        let cameraId = cameras[0].id;
+        const backCam = cameras.find(c => c.label.toLowerCase().includes('back') || c.label.toLowerCase().includes('belakang'));
+        if (backCam) cameraId = backCam.id;
+
+        if (cameras.length > 1) {
+          selectCam.innerHTML = cameras.map(c => `<option value="${c.id}" ${c.id === cameraId ? 'selected' : ''}>${c.label || 'Kamera'}</option>`).join('');
+          selectCam.style.display = 'block';
+          selectCam.onchange = async () => {
+            await hentikanKamera();
+            mulaiKameraDenganId(selectCam.value);
+          };
+        }
+
+        await mulaiKameraDenganId(cameraId);
+      } catch (err) {
+        btnStart.textContent = 'Aktifkan Kamera QR';
+        btnStart.disabled = false;
+        tampilkanStatus('Kamera gagal dibuka: ' + (err.message || err), 'error');
       }
     }
 
-    // 2. Proses Login
+    async function mulaiKameraDenganId(cameraId) {
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+
+      await html5QrCode.start(
+        cameraId,
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        (decodedText) => prosesPresensi(decodedText),
+        () => {}
+      );
+
+      btnStart.style.display = 'none';
+      btnStop.style.display = 'block';
+    }
+
+    async function hentikanKamera() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+      document.getElementById('reader').innerHTML = 'Kamera dimatikan';
+      document.getElementById('btnStart').style.display = 'block';
+      document.getElementById('btnStart').textContent = 'Aktifkan Kamera QR';
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnStop').style.display = 'none';
+    }
+
+    async function prosesPresensi(kodeScan) {
+      if (!kodeScan || sedangMemproses) return;
+      sedangMemproses = true;
+
+      tampilkanStatus('Memeriksa data siswa...', 'warning');
+      try {
+        const { data: siswa, error: errSiswa } = await db
+          .from('siswa')
+          .select('id, nama, kelas')
+          .eq('nis', kodeScan.trim())
+          .single();
+
+        if (errSiswa || !siswa) {
+          tampilkanStatus(`NIS "${kodeScan}" tidak ditemukan di database!`, 'error');
+          return;
+        }
+
+        const wib = dapatkanWaktuWIB();
+        const statusKehadiran = wib.jam24 > BATAS_JAM_MASUK ? 'Terlambat' : 'Hadir';
+
+        const { error: errPresensi } = await db
+          .from('presensi')
+          .insert([{
+            siswa_id: siswa.id,
+            tanggal: wib.tanggalISO,
+            waktu_masuk: wib.jam24,
+            status: statusKehadiran
+          }]);
+
+        if (errPresensi) {
+          if (errPresensi.code === '23505') {
+            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah tercatat absen hari ini.`, 'warning');
+          } else {
+            tampilkanStatus('Gagal menyimpan: ' + errPresensi.message, 'error');
+          }
+        } else {
+          bunyiBeep();
+          tampilkanStatus(`Berhasil! ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB.`, 'success');
+          document.getElementById('inputNis').value = '';
+          muatLogHariIni();
+        }
+      } finally {
+        setTimeout(() => { sedangMemproses = false; }, 2200);
+      }
+    }
+
+    function tampilkanStatus(pesan, tipe) {
+      const box = document.getElementById('statusBox');
+      box.textContent = pesan;
+      box.className = `status-box ${tipe}`;
+    }
+
+    async function muatLogHariIni() {
+      const hariIniWIB = dapatkanWaktuWIB().tanggalISO;
+      const { data } = await db
+        .from('presensi')
+        .select('waktu_masuk, status, siswa(nama, kelas)')
+        .eq('tanggal', hariIniWIB)
+        .order('created_at', { ascending: false })
+        .limit(6);
+
+      const container = document.getElementById('daftarHadir');
+      if (!data || data.length === 0) {
+        container.innerHTML = '<p style="color:#64748b; font-size:13px;">Belum ada siswa yang melakukan presensi hari ini.</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(item => `
+        <div class="log-item">
+          <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
+          <span style="color:${item.status === 'Terlambat' ? '#b45309' : '#0f766e'}; font-weight:600;">
+            ${item.waktu_masuk.slice(0, 5)} WIB • ${item.status}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. REKAP KEHADIRAN & EXPORT CSV
+    // =========================================================================
+    async function muatRekapLengkap() {
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const tanggalDipilih = document.getElementById('rekapTanggal').value;
+
+      const { data: dataPresensi } = await db
+        .from('presensi')
+        .select('id, siswa_id, waktu_masuk, status')
+        .eq('tanggal', tanggalDipilih);
+
+      const mapPresensi = new Map();
+      (dataPresensi || []).forEach(p => mapPresensi.set(p.siswa_id, p));
+
+      gabunganRekap = semuaSiswa.map(s => {
+        const log = mapPresensi.get(s.id);
+        return {
+          presensi_id: log ? log.id : null,
+          nis: s.nis,
+          nama: s.nama,
+          kelas: s.kelas,
+          waktu: log ? log.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+          status: log ? log.status : 'Belum Absen'
+        };
+      });
+
+      renderTabelRekap();
+    }
+
+    function renderTabelRekap() {
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const filterStatus = document.getElementById('rekapStatus').value;
+
+      const perKelas = gabunganRekap.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
+      document.getElementById('statHadir').textContent = perKelas.filter(r => r.status === 'Hadir').length;
+      document.getElementById('statTerlambat').textContent = perKelas.filter(r => r.status === 'Terlambat').length;
+      document.getElementById('statBelum').textContent = perKelas.filter(r => r.status === 'Belum Absen').length;
+
+      const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+      const tbody = document.getElementById('tabelRekapBody');
+
+      if (hasil.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = hasil.map((r, i) => {
+        let badgeClass = 'badge-belum';
+        if (r.status === 'Hadir') badgeClass = 'badge-hadir';
+        if (r.status === 'Terlambat') badgeClass = 'badge-terlambat';
+
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td style="font-family:monospace;">${r.nis}</td>
+            <td><strong>${r.nama}</strong></td>
+            <td>${r.kelas}</td>
+            <td>${r.waktu}</td>
+            <td><span class="badge ${badgeClass}">${r.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function unduhRekapCSV() {
+      const tanggal = document.getElementById('rekapTanggal').value;
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const filterStatus = document.getElementById('rekapStatus').value;
+
+      const hasil = gabunganRekap.filter(r =>
+        (filterKelas === 'SEMUA' || r.kelas === filterKelas) &&
+        (filterStatus === 'SEMUA' || r.status === filterStatus)
+      );
+
+      if (hasil.length === 0) return alert('Tidak ada data untuk diunduh.');
+
+      const header = ['No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Status'];
+      const rows = hasil.map((r, i) =>
+        `${i + 1},"${tanggal}","${r.nis}","${r.nama}","${r.kelas}","${r.waktu}","${r.status}"`
+      );
+
+      const csvContent = "data:text/csv;charset=utf-8," + [header, ...rows].join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `Rekap_Presensi_${tanggal}_${filterKelas}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // =========================================================================
+    // 5. GENERATOR KARTU & QR SISWA
+    // =========================================================================
+    function renderKartu() {
+      const kelas = document.getElementById('filterKelas').value;
+      const cari = document.getElementById('cariNama').value.toLowerCase();
+      const grid = document.getElementById('cardGrid');
+
+      const filtered = semuaSiswa.filter(s =>
+        (kelas === 'SEMUA' || s.kelas === kelas) &&
+        (s.nama.toLowerCase().includes(cari) || s.nis.toLowerCase().includes(cari))
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="color:#64748b;">Tidak ada kartu siswa yang sesuai filter.</p>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((s, i) => `
+        <div class="id-card">
+          <div class="card-header"><span>SMK NU 1 KEDUNGPRING</span><span>PRESENSI</span></div>
+          <div class="card-body">
+            <div>
+              <div class="student-name">${s.nama}</div>
+              <div class="student-meta">Kelas: <strong>${s.kelas}</strong></div>
+              <div class="student-nis">NIS: ${s.nis}</div>
+            </div>
+            <div class="qr-wrapper" id="qr-${i}"></div>
+          </div>
+          <div class="card-footer">Pindai QR Code ini pada perangkat presensi sekolah</div>
+        </div>
+      `).join('');
+
+      filtered.forEach((s, i) => {
+        new QRCode(document.getElementById(`qr-${i}`), {
+          text: s.nis,
+          width: 74,
+          height: 74,
+          colorDark: "#0f172a",
+          colorLight: "#ffffff"
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. ADMIN PANEL (AUTENTIKASI & KELOLA DATA)
+    // =========================================================================
+    async function cekSesiAdmin() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        document.getElementById('adminLoginBox').style.display = 'none';
+        document.getElementById('adminDashboardBox').style.display = 'block';
+        document.getElementById('adminEmailLabel').textContent = 'Login sebagai: ' + session.user.email;
+        muatTabelAdmin();
+      } else {
+        document.getElementById('adminLoginBox').style.display = 'block';
+        document.getElementById('adminDashboardBox').style.display = 'none';
+      }
+    }
+
     document.getElementById('formLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('emailLogin').value;
@@ -204,7 +768,7 @@
       btn.textContent = 'Memverifikasi...';
       errBox.textContent = '';
 
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      const { error } = await db.auth.signInWithPassword({ email, password });
 
       btn.disabled = false;
       btn.textContent = 'Masuk Dashboard';
@@ -212,40 +776,19 @@
       if (error) {
         errBox.textContent = 'Login gagal: Email atau password salah.';
       } else {
-        tampilkanDashboard(data.user);
+        cekSesiAdmin();
       }
     });
 
     async function logoutAdmin() {
       await db.auth.signOut();
-      location.reload();
+      cekSesiAdmin();
     }
 
-    function tampilkanDashboard(user) {
-      document.getElementById('loginSection').style.display = 'none';
-      document.getElementById('dashboardSection').style.display = 'block';
-      document.getElementById('adminEmail').textContent = 'Login sebagai: ' + user.email;
-      muatDaftarSiswa();
-      muatRekapPresensi();
-    }
-
-    // 3. Muat & Kelola Data Master Siswa
-    async function muatDaftarSiswa() {
-      const { data } = await db.from('siswa').select('*').order('kelas').order('nama');
-      const tbody = document.getElementById('tabelSiswa');
-      const filterSelect = document.getElementById('filterKelasRekap');
-
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4">Belum ada data siswa.</td></tr>';
-        return;
-      }
-
-      // Isi dropdown filter kelas pada rekap
-      const daftarKelas = [...new Set(data.map(s => s.kelas))];
-      filterSelect.innerHTML = '<option value="SEMUA">Semua Kelas</option>' +
-        daftarKelas.map(k => `<option value="${k}">${k}</option>`).join('');
-
-      tbody.innerHTML = data.map(s => `
+    async function muatTabelAdmin() {
+      await muatDataMasterSiswa();
+      const tbodySiswa = document.getElementById('tabelAdminSiswa');
+      tbodySiswa.innerHTML = semuaSiswa.map(s => `
         <tr>
           <td style="font-family:monospace;">${s.nis}</td>
           <td><strong>${s.nama}</strong></td>
@@ -253,6 +796,30 @@
           <td><button class="btn btn-danger" onclick="hapusSiswa('${s.id}', '${s.nama}')">Hapus</button></td>
         </tr>
       `).join('');
+
+      // Muat log presensi hari ini untuk manajemen hapus jika salah scan
+      const hariIni = dapatkanWaktuWIB().tanggalISO;
+      const { data: logs } = await db
+        .from('presensi')
+        .select('id, tanggal, waktu_masuk, status, siswa(nama, kelas)')
+        .eq('tanggal', hariIni)
+        .order('waktu_masuk', { ascending: false });
+
+      const tbodyPresensi = document.getElementById('tabelAdminPresensi');
+      if (!logs || logs.length === 0) {
+        tbodyPresensi.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada catatan presensi hari ini.</td></tr>';
+      } else {
+        tbodyPresensi.innerHTML = logs.map(l => `
+          <tr>
+            <td>${l.tanggal}</td>
+            <td>${l.waktu_masuk.slice(0, 5)} WIB</td>
+            <td><strong>${l.siswa.nama}</strong></td>
+            <td>${l.siswa.kelas}</td>
+            <td>${l.status}</td>
+            <td><button class="btn btn-danger" onclick="hapusLogPresensi('${l.id}')">Hapus</button></td>
+          </tr>
+        `).join('');
+      }
     }
 
     document.getElementById('formTambahSiswa').addEventListener('submit', async (e) => {
@@ -260,31 +827,38 @@
       const nis = document.getElementById('baruNis').value.trim();
       const nama = document.getElementById('baruNama').value.trim();
       const kelas = document.getElementById('baruKelas').value.trim();
+      const status = document.getElementById('statusAdminSiswa');
 
       const { error } = await db.from('siswa').insert([{ nis, nama, kelas }]);
-      const status = document.getElementById('statusSiswa');
-
       if (error) {
         status.style.color = '#dc2626';
         status.textContent = 'Gagal menyimpan: ' + error.message;
       } else {
         status.style.color = '#0f766e';
-        status.textContent = `Siswa ${nama} berhasil ditambahkan!`;
+        status.textContent = `Berhasil menambahkan ${nama}!`;
         e.target.reset();
-        muatDaftarSiswa();
+        muatTabelAdmin();
       }
     });
 
     async function hapusSiswa(id, nama) {
-      if (!confirm(`Hapus data siswa "${nama}"? Semua riwayat presensinya juga akan terhapus.`)) return;
+      if (!confirm(`Hapus siswa "${nama}" beserta seluruh riwayat kehadirannya?`)) return;
       const { error } = await db.from('siswa').delete().eq('id', id);
-      if (!error) muatDaftarSiswa();
+      if (!error) muatTabelAdmin();
     }
 
-    // Import Massal via CSV (Format: nis,nama,kelas)
+    async function hapusLogPresensi(id) {
+      if (!confirm('Hapus catatan presensi ini?')) return;
+      const { error } = await db.from('presensi').delete().eq('id', id);
+      if (!error) {
+        muatTabelAdmin();
+        muatLogHariIni();
+      }
+    }
+
     async function importCsvSiswa() {
       const fileInput = document.getElementById('fileCsv');
-      const status = document.getElementById('statusSiswa');
+      const status = document.getElementById('statusAdminSiswa');
       if (!fileInput.files.length) return alert('Pilih file .csv terlebih dahulu.');
 
       const text = await fileInput.files[0].text();
@@ -293,7 +867,7 @@
 
       baris.forEach((line, idx) => {
         const kolom = line.split(/[,;]/).map(k => k.trim().replace(/^"|"$/g, ''));
-        if (idx === 0 && kolom[0].toLowerCase() === 'nis') return; // Lewati header
+        if (idx === 0 && kolom[0].toLowerCase() === 'nis') return;
         if (kolom.length >= 3 && kolom[0] && kolom[1]) {
           dataInsert.push({ nis: kolom[0], nama: kolom[1], kelas: kolom[2] });
         }
@@ -313,72 +887,12 @@
         status.style.color = '#0f766e';
         status.textContent = `Berhasil mengimpor ${dataInsert.length} data siswa!`;
         fileInput.value = '';
-        muatDaftarSiswa();
+        muatTabelAdmin();
       }
     }
 
-    // 4. Rekap Kehadiran & Export CSV
-    async function muatRekapPresensi() {
-      const tanggal = document.getElementById('filterTanggal').value;
-      const kelas = document.getElementById('filterKelasRekap').value;
-      const tbody = document.getElementById('tabelRekap');
-
-      let query = db
-        .from('presensi')
-        .select('id, tanggal, waktu_masuk, status, siswa!inner(nis, nama, kelas)')
-        .order('waktu_masuk', { ascending: true });
-
-      if (tanggal) query = query.eq('tanggal', tanggal);
-      if (kelas !== 'SEMUA') query = query.eq('siswa.kelas', kelas);
-
-      const { data, error } = await query;
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="8" style="color:red;">Error: ${error.message}</td></tr>`;
-        return;
-      }
-
-      dataRekapAktif = data || [];
-      if (dataRekapAktif.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada catatan presensi pada filter ini.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = dataRekapAktif.map((item, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td>${item.tanggal}</td>
-          <td>${item.waktu_masuk.slice(0, 5)}</td>
-          <td style="font-family:monospace;">${item.siswa.nis}</td>
-          <td><strong>${item.siswa.nama}</strong></td>
-          <td>${item.siswa.kelas}</td>
-          <td><span class="badge">${item.status}</span></td>
-          <td><button class="btn btn-danger" onclick="hapusPresensi('${item.id}')">Hapus</button></td>
-        </tr>
-      `).join('');
-    }
-
-    async function hapusPresensi(id) {
-      if (!confirm('Hapus catatan kehadiran ini?')) return;
-      const { error } = await db.from('presensi').delete().eq('id', id);
-      if (!error) muatRekapPresensi();
-    }
-
-    function exportCSV() {
-      if (dataRekapAktif.length === 0) return alert('Tidak ada data untuk diunduh.');
-      const header = ['No,Tanggal,Waktu,NIS,Nama Siswa,Kelas,Status'];
-      const rows = dataRekapAktif.map((item, i) =>
-        `${i + 1},"${item.tanggal}","${item.waktu_masuk.slice(0, 5)}","${item.siswa.nis}","${item.siswa.nama}","${item.siswa.kelas}","${item.status}"`
-      );
-      const csvContent = "data:text/csv;charset=utf-8," + [header, ...rows].join("\n");
-      const link = document.createElement("a");
-      link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", `Rekap_Presensi_${document.getElementById('filterTanggal').value || 'Semua'}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-
-    cekSesi();
+    // Inisialisasi Awal
+    muatLogHariIni();
   </script>
 </body>
 </html>

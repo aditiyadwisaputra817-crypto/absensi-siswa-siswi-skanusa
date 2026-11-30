@@ -131,19 +131,16 @@
     <div id="waliLoginBox" class="login-card">
       <h2 style="text-align:center;">Masuk Portal Wali Kelas</h2>
       <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
-        Pilih <strong>Kelas Binaan</strong> dan masukkan <strong>Nama Wali Kelas</strong> (atau nomor WA terdaftar) untuk membuka rekap kelas.
+        Masukkan <strong>Username</strong> dan <strong>Password</strong> wali kelas yang dibuat oleh admin untuk membuka rekap kelas.
       </p>
       <form id="formLoginWali">
         <div class="form-group">
-          <label>Kelas / Jurusan Binaan</label>
-          <select id="waliKelasSelect" required>
-            <option value="">Memuat daftar kelas...</option>
-          </select>
+          <label>Username Wali Kelas</label>
+          <input type="text" id="waliUsernameInput" placeholder="Masukkan username wali kelas..." required>
         </div>
         <div class="form-group">
-          <label>Nama Wali Kelas</label>
-          <input type="text" id="waliNamaInput" placeholder="Contoh: WAHYUDI SE." required>
-          <span style="font-size:11.5px; color:#64748b; display:block; margin-top:4px;">Sesuai nama wali kelas yang tersimpan pada data wali kelas</span>
+          <label>Password Wali Kelas</label>
+          <input type="password" id="waliPasswordInput" placeholder="Masukkan password wali kelas..." required>
         </div>
         <button type="submit" class="btn" id="btnLoginWali" style="width:100%;">Buka Portal Kelas</button>
         <p id="waliLoginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
@@ -332,40 +329,22 @@
     });
     document.getElementById('tanggalPresensiWali').value = getTanggalHariIniIso();
 
-    async function muatPilihanKelasWali() {
-      const sel = document.getElementById('waliKelasSelect');
-      const { data: wkData, error } = await db.from('wali_kelas').select('kelas, nama_walikelas').order('kelas');
-      if (error || !wkData || wkData.length === 0) {
-        const { data: sData } = await db.from('siswa').select('kelas');
-        const kelasUnik = [...new Set((sData || []).map(x => x.kelas).filter(Boolean))].sort();
-        sel.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
-          kelasUnik.map(k => `<option value="${k}">${k}</option>`).join('');
-        return;
-      }
-      sel.innerHTML = '<option value="">-- Pilih Kelas Binaan --</option>' +
-        wkData.map(w => `<option value="${w.kelas}">${w.kelas}</option>`).join('');
-    }
-
     document.getElementById('formLoginWali').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const kelas = document.getElementById('waliKelasSelect').value.trim();
-      const inputNama = document.getElementById('waliNamaInput').value.trim().toLowerCase();
+      const username = document.getElementById('waliUsernameInput').value.trim();
+      const password = document.getElementById('waliPasswordInput').value;
       const errBox = document.getElementById('waliLoginError');
       const btn = document.getElementById('btnLoginWali');
 
-      if (!kelas) {
-        errBox.textContent = 'Silakan pilih kelas binaan terlebih dahulu.';
-        return;
-      }
-
       btn.disabled = true;
-      btn.textContent = 'Memverifikasi wali kelas...';
+      btn.textContent = 'Memverifikasi akun wali kelas...';
       errBox.textContent = '';
 
       const { data: wk, error } = await db
         .from('wali_kelas')
         .select('*')
-        .eq('kelas', kelas)
+        .eq('username', username)
+        .eq('password', password)
         .maybeSingle();
 
       btn.disabled = false;
@@ -376,24 +355,13 @@
         return;
       }
 
-      if (!wk || !wk.nama_walikelas) {
-        errBox.textContent = `Data wali kelas untuk kelas "${kelas}" belum diatur di Panel Admin.`;
-        return;
-      }
-
-      const namaDb = String(wk.nama_walikelas).trim().toLowerCase();
-      const waDb = String(wk.no_wa || '').replace(/[^0-9]/g, '');
-      const inputAngka = inputNama.replace(/[^0-9]/g, '');
-
-      const cocokNama = namaDb.includes(inputNama) || inputNama.includes(namaDb);
-      const cocokWa = inputAngka.length >= 6 && waDb.includes(inputAngka);
-
-      if (!cocokNama && !cocokWa) {
-        errBox.textContent = 'Nama wali kelas tidak sesuai dengan data kelas yang dipilih.';
+      if (!wk) {
+        errBox.textContent = 'Username atau password wali kelas tidak sesuai.';
         return;
       }
 
       waliAktif = wk;
+      document.getElementById('waliPasswordInput').value = '';
       await muatDashboardWali();
     });
 
@@ -401,7 +369,8 @@
       waliAktif = null;
       document.getElementById('waliDashboardBox').style.display = 'none';
       document.getElementById('waliLoginBox').style.display = 'block';
-      document.getElementById('waliNamaInput').value = '';
+      document.getElementById('waliUsernameInput').value = '';
+      document.getElementById('waliPasswordInput').value = '';
     }
 
     function bukaSubWali(paneName, btn) {
@@ -668,8 +637,6 @@
     function tutupModalSiswa() {
       document.getElementById('modalDetailSiswa').style.display = 'none';
     }
-
-    muatPilihanKelasWali();
   </script>
 </body>
 </html>

@@ -551,7 +551,10 @@
     <div id="portalDashboardBox" style="display:none;">
       <div class="portal-header-card">
         <div class="portal-profile">
-          <img id="portalAvatarImg" class="portal-avatar" src="" alt="Foto" onerror="this.style.display='none'">
+          <div id="portalAvatarWrap" style="width:64px; height:80px; border-radius:8px; background:rgba(255,255,255,0.2); border:2px solid rgba(255,255,255,0.7); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+            <img id="portalAvatarImg" src="" alt="Foto Siswa" style="width:100%; height:100%; object-fit:cover; display:none;">
+            <span id="portalAvatarFallback" style="font-size:11px; font-weight:700; text-align:center; color:#fff; padding:4px;">FOTO<br>SISWA</span>
+          </div>
           <div>
             <div style="font-size:11.5px; opacity:0.9;">PORTAL INFORMASI SISWA & WALI MURID</div>
             <div id="portalNamaSiswa" style="font-size:19px; font-weight:700; margin:2px 0;">-</div>
@@ -597,11 +600,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th>
+                  <th>No</th><th>Foto</th><th>NIS</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th>
                 </tr>
               </thead>
               <tbody id="tabelTemanSekelas">
-                <tr><td colspan="5">Memuat data kelas...</td></tr>
+                <tr><td colspan="6">Memuat data kelas...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1325,7 +1328,7 @@
       document.getElementById(`tab-${namaTab}`).classList.add('active');
       if (tombol) tombol.classList.add('active');
 
-      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      await muatDataMasterSiswa();
 
       if (namaTab === 'scan') document.getElementById('inputNis').focus();
       if (namaTab === 'rekap') muatRekapSesuaiPeriode();
@@ -1544,7 +1547,7 @@
         .from('presensi')
         .select('waktu_masuk, waktu_pulang, status, siswa(nama, kelas)')
         .eq('tanggal', hariIniWIB)
-        .order('created_at', { ascending: false })
+        .order('waktu_masuk', { ascending: false })
         .limit(6);
 
       const container = document.getElementById('daftarHadir');
@@ -2349,7 +2352,7 @@
           .eq('password', password)
           .maybeSingle();
 
-        if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+        await muatDataMasterSiswa();
         const siswaKelas = wkData ? semuaSiswa.filter(s => s.kelas === wkData.kelas) : [];
 
         btn.disabled = false;
@@ -2414,11 +2417,21 @@
       document.getElementById('portalDashboardBox').style.display = 'block';
 
       const avatar = document.getElementById('portalAvatarImg');
-      if (s.foto_url) {
-        avatar.src = s.foto_url;
-        avatar.style.display = 'block';
+      const fallback = document.getElementById('portalAvatarFallback');
+      if (s.foto_url && String(s.foto_url).trim() !== '') {
+        avatar.onerror = () => {
+          avatar.style.display = 'none';
+          fallback.style.display = 'block';
+        };
+        avatar.onload = () => {
+          avatar.style.display = 'block';
+          fallback.style.display = 'none';
+        };
+        const sep = s.foto_url.includes('?') ? '&' : '?';
+        avatar.src = `${String(s.foto_url).trim()}${sep}t=${Date.now()}`;
       } else {
         avatar.style.display = 'none';
+        fallback.style.display = 'block';
       }
 
       document.getElementById('portalNamaSiswa').textContent = s.nama;
@@ -2440,6 +2453,11 @@
       document.getElementById('tabelTemanSekelas').innerHTML = temanSekelas.map((t, idx) => `
         <tr style="${t.id === s.id ? 'background:#f0fdfa; font-weight:600;' : ''}">
           <td>${idx + 1}</td>
+          <td>
+            ${t.foto_url
+              ? `<img src="${t.foto_url}" alt="Foto" style="width:34px; height:42px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;" onerror="this.outerHTML='<span style=\'font-size:11px; color:#94a3b8;\'>-</span>'">`
+              : `<span style="font-size:11px; color:#94a3b8;">-</span>`}
+          </td>
           <td style="font-family:monospace;">${t.nis}</td>
           <td>${t.nama}</td>
           <td>${t.nama_wali || '-'}</td>
@@ -2865,7 +2883,7 @@
         return;
       }
       tbody.innerHTML = data.map(w => {
-        const esc = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const esc = (v) => String(v || '').replace(/\/g, '\\').replace(/'/g, "\'");
         return `
           <tr>
             <td><strong>${w.kelas}</strong></td>

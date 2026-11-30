@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Presensi & Kartu Pelajar - SMK NU 1 Kedungpring</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --card-blue: #1155cc;
+      --blue: #0284c7;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --text: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+
+    /* Header Jam WIB */
+    .header-wib {
+      max-width: 1120px; margin: 0 auto 14px auto;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 16px 22px; border-radius: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+    }
+    .school-title { font-weight: 700; font-size: 18px; }
+    .school-sub { font-size: 12.5px; opacity: 0.9; margin-top: 2px; }
+    .clock-box { text-align: right; }
+    .clock-time { font-size: 22px; font-weight: 700; font-family: monospace; }
+    .clock-date { font-size: 12px; opacity: 0.9; }
+
+    /* Navigasi Tab Utama */
+    .nav-tabs {
+      max-width: 1120px; margin: 0 auto 20px auto; display: flex; gap: 8px; flex-wrap: wrap;
+      background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .tab-btn {
+      flex: 1; min-width: 130px; padding: 11px 14px; border: none; border-radius: 8px;
+      font-weight: 600; font-size: 14px; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    /* Container Umum */
+    .section { display: none; max-width: 1120px; margin: 0 auto; }
+    .section.active { display: block; }
+    .panel-box {
+      background: #fff; padding: 22px; border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 20px;
+    }
+    h2, h3 { color: var(--primary); margin-bottom: 14px; }
+
+    input, select {
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #64748b; }
+    .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
+
+    /* TAB 1: SCAN PRESENSI */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: #f1f5f9; padding: 6px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .mode-btn {
+      padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px;
+      cursor: pointer; background: transparent; color: #64748b;
+    }
+    .mode-btn.active-masuk { background: var(--primary); color: #fff; }
+    .mode-btn.active-pulang { background: var(--blue); color: #fff; }
+
+    .scan-wrapper { max-width: 520px; margin: 0 auto; }
+    .scanner-hw-box {
+      background: #f0fdfa; border: 2px solid #99f6e4; border-radius: 12px; padding: 14px; margin-bottom: 16px;
+    }
+    .pulse-dot {
+      display: inline-block; width: 9px; height: 9px; background: #16a34a; border-radius: 50%; margin-right: 6px;
+    }
+    .manual-box { display: flex; gap: 8px; margin-top: 8px; }
+    .manual-box input { flex: 1; border: 1.5px solid var(--primary); font-weight: 600; }
+
+    #reader {
+      width: 100%; min-height: 240px; background: #0f172a; border-radius: 12px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; text-align: center; padding: 16px; font-size: 14px;
+    }
+    .cam-controls { display: flex; gap: 8px; margin: 12px 0 16px 0; flex-wrap: wrap; }
+    .status-box {
+      padding: 14px; border-radius: 10px; text-align: center; font-weight: 600;
+      display: none; margin-bottom: 16px; font-size: 14px;
+    }
+    .success { background: #dcfce7; color: #166534; display: block; }
+    .info-pulang { background: #e0f2fe; color: #075985; display: block; }
+    .warning { background: #fef9c3; color: #854d0e; display: block; }
+    .error { background: #fee2e2; color: #991b1b; display: block; }
+
+    .log-list { margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px;
+    }
+
+    /* TAB 2: REKAP MULTI-PERIODE */
+    .period-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
+    .period-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #475569;
+    }
+    .period-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card {
+      background: #fff; padding: 16px 20px; border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);
+    }
+    .stat-card.warn { border-left-color: #eab308; }
+    .stat-card.blue { border-left-color: var(--blue); }
+    .stat-card.danger { border-left-color: var(--danger); }
+    .stat-label { font-size: 11.5px; color: #64748b; font-weight: 700; }
+    .stat-val { font-size: 25px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; }
+    .badge { padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-hadir { background: #dcfce7; color: #166534; }
+    .badge-terlambat { background: #fef9c3; color: #854d0e; }
+    .badge-izin { background: #e0f2fe; color: #075985; }
+    .badge-sakit { background: #f3e8ff; color: #6b21a8; }
+    .badge-belum { background: #fee2e2; color: #991b1b; }
+
+    .absent-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px; margin-top: 20px; }
+    .absent-box h4 { color: #991b1b; margin-bottom: 10px; font-size: 15px; }
+    .absent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .absent-chip {
+      background: #fff; border: 1px solid #fca5a5; color: #7f1d1d; padding: 6px 10px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 500;
+    }
+
+    /* ===================================================================== */
+    /* TAB 3: DESAIN KARTU PELAJAR VERTIKAL (DEPAN & BELAKANG)               */
+    /* Ukuran standar ID Card Portrait: 54mm x 85.6mm                        */
+    /* ===================================================================== */
+    .kartu-pair-list {
+      display: flex; flex-direction: column; gap: 24px; align-items: center;
+    }
+    .kartu-pair {
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+
+    .kp-card {
+      width: 54mm; height: 85.6mm;
+      background: radial-gradient(circle at 75% 20%, #ffffff 0%, #eef2f7 65%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1; border-radius: 6px;
+      display: flex; overflow: hidden; position: relative;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      font-family: Arial, Helvetica, sans-serif; color: #0f172a;
+    }
+
+    /* Bilah Biru Vertikal di Sisi Kiri (Sama Depan & Belakang) */
+    .kp-sidebar {
+      width: 12.2mm; height: 100%; background: #1155cc; color: #ffffff;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 3mm 0.8mm; flex-shrink: 0;
+    }
+    .kp-vertical-text {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      flex: 1; text-align: center; overflow: hidden;
+    }
+    .kp-school-name {
+      font-size: 10.5pt; font-weight: 900; letter-spacing: 0.4px; line-height: 1.05; white-space: nowrap;
+    }
+    .kp-school-addr {
+      font-size: 4.1pt; font-weight: 400; line-height: 1.25; margin-top: 0.8mm; max-height: 64mm;
+    }
+    .kp-logo-box {
+      width: 9mm; height: 9mm; border-radius: 50%; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 1.5mm;
+      border: 0.4mm solid rgba(255,255,255,0.6);
+    }
+    .kp-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+    .kp-logo-placeholder { font-size: 4.5pt; font-weight: 800; color: #1155cc; text-align: center; line-height: 1; }
+
+    /* Area Konten Sisi Depan */
+    .kp-front-main {
+      flex: 1; padding: 3.5mm 2.5mm 2.5mm 2.5mm;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .kp-photo-frame {
+      width: 22mm; height: 27mm; background: #1155cc; border: 0.4mm solid #94a3b8;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .kp-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .kp-photo-empty { color: #fff; font-size: 6pt; text-align: center; padding: 2mm; }
+
+    .kp-student-title {
+      font-size: 7.2pt; font-weight: 800; text-align: center; text-transform: uppercase;
+      margin-top: 1.5mm; line-height: 1.15; color: #000;
+    }
+
+    .kp-bio-table {
+      width: 100%; border-collapse: collapse; font-size: 5.5pt; font-weight: 700; margin-top: 1mm;
+    }
+    .kp-bio-table td {
+      padding: 0.45mm 0; border: none; vertical-align: top; color: #0f172a; line-height: 1.15;
+    }
+    .kp-bio-label { width: 11.5mm; }
+    .kp-bio-sep { width: 1.8mm; }
+
+    .kp-sign-area {
+      width: 100%; text-align: center; margin-top: 1mm; position: relative;
+    }
+    .kp-sign-role { font-size: 5pt; font-weight: 700; margin-bottom: 0.5mm; }
+    .kp-sign-img-wrap {
+      height: 7mm; display: flex; align-items: center; justify-content: center; position: relative; overflow: visible;
+    }
+    .kp-sign-img-wrap img {
+      height: 11.5mm; max-width: 34mm; object-fit: contain;
+      position: relative; top: 1.8mm; z-index: 2; pointer-events: none;
+    }
+    .kp-sign-name {
+      font-size: 4.1pt;
+      font-weight: 800;
+      color: #000;
+      white-space: nowrap;
+      letter-spacing: -0.25px;
+      text-align: center;
+      width: 100%;
+      display: block;
+    }
+
+    /* Area Konten Sisi Belakang (Janji Pelajar Vertikal + QR Code) */
+    .kp-back-main {
+      flex: 1; padding: 2.5mm 2mm; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; position: relative;
+    }
+    .kp-janji-wrap {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      height: 61mm; width: 100%; display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start; padding: 1mm 0;
+    }
+    .kp-janji-title {
+      font-size: 9pt; font-weight: 900; letter-spacing: 0.4px; margin-left: 1.8mm; align-self: center;
+    }
+    .kp-janji-list {
+      font-size: 5pt; font-weight: 700; line-height: 1.48; color: #0f172a;
+    }
+    .kp-janji-item { margin-left: 1.2mm; }
+
+    .kp-qr-bottom {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      border-top: 0.3mm dashed #cbd5e1; padding-top: 1.2mm;
+    }
+    .kp-qr-note { font-size: 4.5pt; color: #334155; font-weight: 700; line-height: 1.2; max-width: 21mm; }
+    .kp-qr-box {
+      background: #ffffff; padding: 1.5mm; border: 0.3mm solid #94a3b8; border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      width: 16.5mm; height: 16.5mm; flex-shrink: 0;
+    }
+    .kp-qr-box img, .kp-qr-box canvas {
+      width: 100% !important; height: 100% !important;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+
+    /* TAB 4: ADMIN PANEL */
+    .login-card { max-width: 400px; margin: 20px auto; background: #fff; padding: 28px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .form-group input { width: 100%; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+
+
+        .admin-subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .adm-sub-btn {
+      padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #334155;
+    }
+    .adm-sub-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .adm-pane { display: none; }
+    .adm-pane.active { display: block; }
+    .excel-box {
+      background: #f0fdf4; border: 1.5px dashed #86efac; padding: 14px; border-radius: 10px; margin-bottom: 16px;
+    }
+
+    /* Pengaturan Cetak PDF Kartu */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .header-wib, .nav-tabs, .panel-box { display: none !important; }
+      #tab-kartu { display: block !important; }
+      .kartu-pair-list { gap: 6mm; padding: 6mm 0; }
+      .kp-card {
+        box-shadow: none; border: 0.3mm dashed #64748b;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GERBANG LOGIN PORTAL ADMIN (WAJIB LOGIN SEBELUM AKSES SEMUA FITUR ADMIN) -->
+  <div id="adminGateOverlay" style="max-width:440px; margin:32px auto;">
+    <div style="margin-bottom:12px;">
+      <a href="./index.html" style="display:inline-block; background:#fff; color:#0f766e; text-decoration:none; padding:7px 14px; border-radius:8px; font-size:13px; font-weight:700; border:1px solid #cbd5e1; box-shadow:0 2px 6px rgba(0,0,0,0.04);">&larr; Kembali ke Menu Utama 3 Portal</a>
+    </div>
+    <div class="login-card" style="margin:0; max-width:100%;">
+      <div style="text-align:center; margin-bottom:10px;">
+        <span style="display:inline-block; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700;">PORTAL ADMIN TERKUNCI</span>
+      </div>
+      <h2 style="text-align:center; margin-bottom:6px;">Login Portal Admin</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
+        Silakan masuk dengan akun <strong>Email & Password Admin</strong> untuk mengakses Scan Presensi, Rekap Kehadiran, Cetak Kartu Pelajar, dan Pengaturan Database.
+      </p>
+      <form id="formGateLoginAdmin" onsubmit="prosesLoginGateAdmin(event)">
+        <div class="form-group">
+          <label>Email Admin</label>
+          <input type="email" id="gateEmailLogin" placeholder="admin@sekolahskanusa.sch.id" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Password Admin</label>
+          <input type="password" id="gatePassLogin" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn" id="btnGateLogin" style="width:100%; padding:12px;">Masuk Portal Admin</button>
+        <p id="gateLoginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA PORTAL ADMIN (TERSEMBUNYI SEBELUM LOGIN VALID) -->
+  <div id="adminProtectedApp" style="display:none;">
+
+  <!-- HEADER & JAM WIB REAL-TIME -->
+  <div class="header-wib">
+    <div>
+      <div style="margin-bottom:6px;">
+        <a href="./index.html" style="display:inline-block; background:rgba(255,255,255,0.18); color:#fff; text-decoration:none; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.35);">&larr; Menu Utama 3 Portal</a>
+      </div>
+      <div class="school-title">PRESENSI DIGITAL & KARTU PELAJAR</div>
+      <div class="school-sub">SMK NU 1 Kedungpring • Masuk Maks. 07:00 WIB</div>
+    </div>
+    <div class="clock-box">
+      <div class="clock-time" id="jamWib">--:--:-- WIB</div>
+      <div class="clock-date" id="tanggalWib">Memuat tanggal...</div>
+      <div style="margin-top:6px;">
+        <span id="headerAdminBadge" style="font-size:11px; opacity:0.9; margin-right:6px;"></span>
+        <button type="button" onclick="logoutAdmin()" style="background:#dc2626; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;">Keluar Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGASI TAB -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="bukaTab('scan', this)">Scan Presensi</button>
+    <button class="tab-btn" onclick="bukaTab('rekap', this)">Rekap Kehadiran</button>
+    <button class="tab-btn" onclick="bukaTab('kartu', this)">Cetak Kartu Pelajar</button>
+    <button class="tab-btn" onclick="bukaTab('admin', this)">Admin Panel</button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: SCAN PRESENSI (MESIN SCANNER QR + KAMERA HP)       -->
+  <!-- ========================================================= -->
+  <div id="tab-scan" class="section active">
+    <div class="panel-box scan-wrapper">
+      <h2 id="judulScan" style="text-align:center;">Scan Absen Masuk</h2>
+
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active-masuk" id="btnModeMasuk" onclick="setModeScan('MASUK')">Absen Masuk</button>
+        <button type="button" class="mode-btn" id="btnModePulang" onclick="setModeScan('PULANG')">Absen Pulang</button>
+      </div>
+
+      <div class="scanner-hw-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+          <span><span class="pulse-dot"></span><strong>Mesin Scanner QR Siap</strong> (USB / Bluetooth)</span>
+          <span style="color:#0f766e; font-size:11.5px;">Auto-Enter</span>
+        </div>
+        <div class="manual-box">
+          <input type="text" id="inputNis" placeholder="Tempelkan kartu ke mesin scanner / ketik NIS..." autocomplete="off" onkeypress="if(event.key==='Enter') prosesPresensi(this.value)">
+          <button class="btn" onclick="prosesPresensi(document.getElementById('inputNis').value)">Catat</button>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status-box"></div>
+
+      <div id="reader">Klik tombol "Aktifkan Kamera QR" di bawah untuk memindai lewat kamera HP/Laptop</div>
+
+      <div class="cam-controls">
+        <button class="btn" id="btnStart" onclick="mulaiKamera()" style="flex:1;">Aktifkan Kamera QR</button>
+        <button class="btn btn-secondary" id="btnSwitch" onclick="gantiArahKamera()" style="display:none;">Ganti Kamera</button>
+        <button class="btn btn-danger" id="btnStop" onclick="hentikanKamera()" style="display:none; padding:10px 16px; font-size:14px;">Matikan</button>
+      </div>
+
+      <div class="log-list">
+        <strong>Aktivitas Presensi Hari Ini (WIB)</strong>
+        <div id="daftarHadir" style="margin-top:8px;">Memuat data...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: REKAP KEHADIRAN (HARIAN, MINGGUAN, BULANAN, SEMESTER) -->
+  <!-- ========================================================= -->
+  <div id="tab-rekap" class="section">
+    <div class="panel-box" style="padding-bottom: 14px;">
+      <div class="period-tabs">
+        <button class="period-btn active" onclick="setPeriodeRekap('HARIAN', this)">Rekap Harian</button>
+        <button class="period-btn" onclick="setPeriodeRekap('MINGGUAN', this)">Rekap Mingguan</button>
+        <button class="period-btn" onclick="setPeriodeRekap('BULANAN', this)">Rekap Bulanan</button>
+        <button class="period-btn" onclick="setPeriodeRekap('SEMESTER', this)">Rekap Satu Semester</button>
+      </div>
+
+      <div class="toolbar" style="margin-bottom: 0;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="filterHarian" onchange="muatRekapSesuaiPeriode()">
+          <input type="week" id="filterMingguan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
+          <input type="month" id="filterBulanan" style="display:none;" onchange="muatRekapSesuaiPeriode()">
+          <select id="filterSemester" style="display:none;" onchange="muatRekapSesuaiPeriode()"></select>
+
+          <select id="rekapKelas" onchange="renderTabelRekap()">
+            <option value="SEMUA">Semua Kelas</option>
+          </select>
+
+          <select id="rekapStatus" onchange="renderTabelRekap()">
+            <option value="SEMUA">Semua Status</option>
+            <option value="Hadir">Hadir Tepat Waktu</option>
+            <option value="Terlambat">Terlambat</option>
+            <option value="Izin">Izin</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Tidak Masuk">Tidak Masuk (Alpa)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="btnKirimWaWaliKelas" style="background:#16a34a;" onclick="kirimRekapWaWaliKelas()">Kirim Rekap WA Wali Kelas</button>
+          <button class="btn" onclick="unduhRekapCSV()">Download Rekap (CSV)</button>
+        </div>
+      </div>
+      <div id="infoRentangTanggal" style="font-size:12.5px; color:#64748b; margin-top:10px;"></div>
+    </div>
+
+    <div class="summary-cards">
+      <div class="stat-card">
+        <div class="stat-label" id="lblStat1">HADIR TEPAT WAKTU</div>
+        <div class="stat-val" id="statVal1">0</div>
+      </div>
+      <div class="stat-card warn">
+        <div class="stat-label" id="lblStat2">TERLAMBAT (>07:00)</div>
+        <div class="stat-val" id="statVal2">0</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label" id="lblStat3">IZIN / SAKIT</div>
+        <div class="stat-val" id="statVal3">0</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label" id="lblStat4">TIDAK MASUK (ALPA)</div>
+        <div class="stat-val" id="statVal4">0</div>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead id="tabelRekapHead"></thead>
+          <tbody id="tabelRekapBody">
+            <tr><td colspan="7">Memuat data rekap...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="panelTidakMasukHarian" class="absent-box" style="display:none;">
+        <h4 id="judulTidakMasuk">Daftar Siswa Tidak Masuk / Belum Absen Hari Ini (0 Siswa)</h4>
+        <div id="listChipTidakMasuk" class="absent-chips"></div>
+      </div>
+    </div>
+
+    <!-- MODAL KIRIM REKAP HARIAN KE WA WALI KELAS -->
+    <div id="modalWaWaliKelas" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px; z-index:999;" onclick="if(event.target===this) tutupModalWaWaliKelas()">
+      <div style="background:#fff; width:100%; max-width:760px; max-height:88vh; overflow-y:auto; border-radius:14px; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.22);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+          <div>
+            <h3 style="margin:0; color:#16a34a;">Kirim Rekap Harian ke WhatsApp Wali Kelas</h3>
+            <div id="subModalWaWaliKelas" style="font-size:12.5px; color:#64748b; margin-top:2px;">Klik tombol Kirim WA pada masing-masing kelas untuk membuka WhatsApp siap kirim.</div>
+          </div>
+          <button type="button" class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="tutupModalWaWaliKelas()">Tutup</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kelas</th>
+                <th>Wali Kelas & No. WA</th>
+                <th>Ringkasan Hari Ini</th>
+                <th>Aksi Kirim</th>
+              </tr>
+            </thead>
+            <tbody id="tabelModalWaWaliKelas">
+              <tr><td colspan="4">Memuat daftar kelas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 3: CETAK KARTU PELAJAR (DEPAN & BELAKANG)             -->
+  <!-- ========================================================= -->
+  <div id="tab-kartu" class="section">
+    <div class="panel-box">
+      <div class="toolbar" style="margin-bottom:8px;">
+        <div>
+          <strong>Cetak Kartu Pelajar SMK NU 1 Kedungpring (Depan & Belakang)</strong>
+          <p style="font-size:12px; color:#64748b;">Ukuran standar 5,4 x 8,56 cm • Sisi belakang dilengkapi Janji Pelajar & QR Presensi</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="filterKelas" onchange="renderKartu()">
+            <option value="SEMUA">Semua Kelas</option>
+          </select>
+          <input type="text" id="cariNama" placeholder="Cari nama / NIS..." oninput="renderKartu()">
+          <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cardGrid" class="kartu-pair-list">Memuat kartu siswa...</div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 4: ADMIN PANEL (LOGIN & KELOLA DATA + FOTO KARTU)     -->
+  <!-- ========================================================= -->
+  <div id="tab-admin" class="section">
+    <div id="adminLoginBox" class="login-card">
+      <h2 style="text-align:center;">Login Admin</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:18px;">
+        Masuk untuk mengelola biodata siswa, foto kartu & log presensi
+      </p>
+      <form id="formLogin">
+        <div class="form-group">
+          <label>Email Admin</label>
+          <input type="email" id="emailLogin" placeholder="admin@sekolahskanusa.sch.id" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="passLogin" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn" id="btnLogin" style="width:100%;">Masuk Dashboard</button>
+        <p id="loginError" style="color:#dc2626; font-size:13px; text-align:center; margin-top:10px;"></p>
+      </form>
+    </div>
+
+    <div id="adminDashboardBox" style="display:none;">
+      <div class="panel-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong style="color:var(--primary); font-size:16px;">Panel Pengelola Sekolah & Portal Wali Murid</strong>
+          <div id="adminEmailLabel" style="font-size:12px; color:#64748b;"></div>
+        </div>
+        <button class="btn btn-secondary" onclick="logoutAdmin()">Keluar Admin</button>
+      </div>
+
+      <div class="admin-subtabs">
+        <button class="adm-sub-btn active" onclick="bukaSubAdmin('siswa', this)">1. Data Siswa, Wali & Kartu</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('walikelas', this)">2. Data Wali Kelas</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('jadwal', this)">3. Jadwal Pelajaran (Excel)</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('poin', this)">4. Poin Pelanggaran</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('rapor', this)">5. e-Rapot</button>
+        <button class="adm-sub-btn" onclick="bukaSubAdmin('presensi', this)">6. Izin & Log Presensi</button>
+      </div>
+
+      <!-- SUB-ADMIN 1: SISWA, WALI MURID & ASET KARTU -->
+      <div id="adm-pane-siswa" class="adm-pane active">
+        <div class="panel-box">
+          <h3>Import Data Siswa, Tanggal Lahir & Wali Murid dari Excel (.xlsx / .csv)</h3>
+          <div class="excel-box">
+            <p style="font-size:13px; margin-bottom:8px;">
+              Unggah file Excel untuk menambah atau memperbarui massal <strong>NIS, NISN, Nama, Kelas, T.T.L, Nama Wali Murid & No. WA Wali</strong>.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('siswa')">Download Template Excel Siswa</button>
+              <input type="file" id="excelFileSiswa" accept=".xlsx,.xls,.csv" style="flex:1;">
+              <button type="button" class="btn" onclick="importExcelSiswa()">Import Excel Siswa</button>
+            </div>
+            <p id="statusExcelSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+          </div>
+
+          <h3>Aset Desain Kartu (Logo Sekolah & Tanda Tangan Kepsek)</h3>
+          <div class="grid-form">
+            <div>
+              <label style="font-size:12px; font-weight:600;">Upload Logo Sekolah (PNG/JPG)</label>
+              <input type="file" id="uploadLogoSekolah" accept="image/*" style="width:100%;" onchange="uploadAsetTetap(this, 'logo-sekolah.png')">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Upload TTD & Stempel Kepsek (PNG Transparan)</label>
+              <input type="file" id="uploadTtdKepsek" accept="image/*" style="width:100%;" onchange="uploadAsetTetap(this, 'ttd-kepsek.png')">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Nama Kepala Sekolah</label>
+              <input type="text" id="inputNamaKepsek" value="Muhammad Bahtiar Adityas, S.Kom, MM" style="width:100%;" oninput="simpanNamaKepsek(this.value)">
+            </div>
+          </div>
+          <p id="statusAsetKartu" style="font-size:12.5px; color:var(--primary); margin-top:8px; font-weight:600;"></p>
+        </div>
+
+        <div class="panel-box">
+          <h3>Pas Foto & Kontak Wali Murid</h3>
+          <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px dashed #cbd5e1; margin-bottom:16px;">
+            <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+              Upload Banyak Pas Foto Otomatis (Beri nama file foto sesuai <strong>NIS</strong> atau <strong>Nama Lengkap Siswa</strong>)
+            </label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="file" id="fileBanyakFoto" accept="image/*" multiple style="flex:1;">
+              <button type="button" class="btn" onclick="uploadBanyakFotoSiswa()">Upload Foto Massal</button>
+            </div>
+            <p id="statusAdminSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+          </div>
+
+          <div style="overflow-x:auto; max-height:460px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Foto</th>
+                  <th>NIS / NISN</th>
+                  <th>Nama Siswa & T.T.L</th>
+                  <th>Kelas</th>
+                  <th>Nama Wali & No. WA</th>
+                  <th>Upload Pas Foto</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabelAdminSiswa">
+                <tr><td colspan="7">Memuat data siswa...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-ADMIN 2: DATA WALI KELAS -->
+      <div id="adm-pane-walikelas" class="adm-pane">
+        <div class="panel-box">
+          <h3>Kelola Data & Akun Login Wali Kelas</h3>
+          <form id="formWaliKelas" class="grid-form" style="margin-bottom:16px;">
+            <div>
+              <label style="font-size:12px; font-weight:600;">Kelas / Jurusan</label>
+              <input type="text" id="wkKelas" placeholder="Contoh: X DKV 1" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Nama Wali Kelas</label>
+              <input type="text" id="wkNama" placeholder="Nama lengkap & gelar" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Nomor WhatsApp Wali Kelas</label>
+              <input type="text" id="wkWa" placeholder="Contoh: 081234567890" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Username Login Wali Kelas</label>
+              <input type="text" id="wkUsername" placeholder="Contoh: walikelas_dkv1" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Password Login Wali Kelas</label>
+              <input type="text" id="wkPassword" placeholder="Buat password wali kelas" required style="width:100%;">
+            </div>
+            <button type="submit" class="btn">Simpan Wali Kelas</button>
+          </form>
+          <p id="statusWaliKelas" style="font-size:13px; margin-bottom:12px; font-weight:600; color:var(--primary);"></p>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Kelas</th><th>Nama Wali Kelas</th><th>Nomor WhatsApp</th><th>Username</th><th>Password</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="tabelAdminWaliKelas">
+                <tr><td colspan="6">Memuat data wali kelas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="panelPortalWaliKelas" style="display:none; margin-top:22px; border-top:2px solid #e2e8f0; padding-top:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div>
+                <h3 id="judulDashboardWaliKelas" style="margin:0;">Dashboard Wali Kelas</h3>
+                <div id="infoAkunWaliKelasAktif" style="font-size:12.5px; color:#64748b;"></div>
+              </div>
+              <button type="button" class="btn btn-secondary" onclick="keluarModeWaliKelas()">Tutup Dashboard Wali Kelas</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr><th>No</th><th>NIS</th><th>NISN</th><th>Nama Siswa</th><th>Nama Wali Murid</th><th>No. WA Wali</th></tr>
+                </thead>
+                <tbody id="tabelSiswaWaliKelas">
+                  <tr><td colspan="6">Belum ada data siswa kelas.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:22px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; max-width:440px;">
+            <h3 style="font-size:15px; margin-bottom:8px;">Login Akun Wali Kelas</h3>
+            <form id="formLoginWaliKelas" onsubmit="loginWaliKelas(event)">
+              <div class="form-group">
+                <label>Username Wali Kelas</label>
+                <input type="text" id="loginWkUsername" placeholder="Masukkan username wali kelas..." required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Password Wali Kelas</label>
+                <input type="password" id="loginWkPassword" placeholder="Masukkan password..." required style="width:100%;">
+              </div>
+              <button type="submit" class="btn" style="width:100%;">Masuk Akun Wali Kelas</button>
+              <p id="loginWkError" style="color:#dc2626; font-size:12.5px; margin-top:8px;"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-ADMIN 3: JADWAL PELAJARAN + IMPORT EXCEL -->
+      <div id="adm-pane-jadwal" class="adm-pane">
+        <div class="panel-box">
+          <h3>Import Jadwal Pelajaran dari Excel (.xlsx / .csv)</h3>
+          <div class="excel-box">
+            <p style="font-size:13px; margin-bottom:8px;">
+              Kolom Excel: <strong>kelas, hari, jam_ke, mata_pelajaran, guru_pengampu</strong>.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('jadwal')">Download Template Excel Jadwal</button>
+              <input type="file" id="excelFileJadwal" accept=".xlsx,.xls,.csv" style="flex:1;">
+              <button type="button" class="btn" onclick="importExcelJadwal()">Import Excel Jadwal</button>
+            </div>
+            <p id="statusExcelJadwal" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+          </div>
+
+          <h3>Tambah Jadwal Pelajaran Manual</h3>
+          <form id="formJadwalManual" class="grid-form" style="margin-bottom:16px;">
+            <div>
+              <label style="font-size:12px; font-weight:600;">Kelas</label>
+              <input type="text" id="jdKelas" placeholder="Contoh: X DKV 1" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Hari</label>
+              <select id="jdHari" style="width:100%;">
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Jam Ke / Waktu</label>
+              <input type="text" id="jdJam" placeholder="1-2 (07.00 - 08.30)" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Mata Pelajaran</label>
+              <input type="text" id="jdMapel" placeholder="Nama Mata Pelajaran" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Guru Pengampu</label>
+              <input type="text" id="jdGuru" placeholder="Nama Guru" style="width:100%;">
+            </div>
+            <button type="submit" class="btn">Tambah Jadwal</button>
+          </form>
+
+          <div style="overflow-x:auto; max-height:360px;">
+            <table>
+              <thead>
+                <tr><th>Kelas</th><th>Hari</th><th>Jam</th><th>Mata Pelajaran</th><th>Guru</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="tabelAdminJadwal">
+                <tr><td colspan="6">Memuat jadwal...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-ADMIN 4: POIN PELANGGARAN -->
+      <div id="adm-pane-poin" class="adm-pane">
+        <div class="panel-box">
+          <h3>Catat Poin Pelanggaran Siswa</h3>
+          <form id="formPoinPelanggaran" class="grid-form" style="margin-bottom:16px;">
+            <div>
+              <label style="font-size:12px; font-weight:600;">Tanggal</label>
+              <input type="date" id="poinTanggal" required style="width:100%;">
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="font-size:12px; font-weight:600;">Cari & Pilih Siswa</label>
+              <input type="text" id="cariSiswaPoinInput" placeholder="Ketik nama / NIS siswa..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('cariSiswaPoinInput', 'poinSiswaSelect')">
+              <select id="poinSiswaSelect" required style="width:100%;">
+                <option value="">-- Pilih Siswa --</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Jenis Pelanggaran</label>
+              <input type="text" id="poinJenis" placeholder="Contoh: Tidak memakai atribut lengkap" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Bobot Poin</label>
+              <input type="number" id="poinAngka" value="5" min="1" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Tindak Lanjut / Keterangan</label>
+              <input type="text" id="poinKet" placeholder="Contoh: Pembinaan BK" style="width:100%;">
+            </div>
+            <button type="submit" class="btn">Simpan Poin</button>
+          </form>
+          <p id="statusPoinAdmin" style="font-size:13px; margin-bottom:12px; font-weight:600; color:var(--primary);"></p>
+
+          <div style="overflow-x:auto; max-height:360px;">
+            <table>
+              <thead>
+                <tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Pelanggaran</th><th>Poin</th><th>Keterangan</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="tabelAdminPoin">
+                <tr><td colspan="7">Memuat data pelanggaran...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-ADMIN 5: FITUR E-RAPOT -->
+      <div id="adm-pane-rapor" class="adm-pane">
+        <div class="panel-box">
+          <div class="toolbar" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin-bottom:4px;">Kelola e-Rapot Siswa</h3>
+              <p style="font-size:12.5px; color:#64748b;">
+                Input data e-Rapot satuan, impor massal Excel/CSV, atau pantau data e-Rapot yang tersimpan pada tabel <code>nilai_rapor</code>.
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn" onclick="bukaModalErapotAdmin()">+ Input e-Rapot</button>
+              <button type="button" class="btn" style="background:#0284c7;" onclick="document.getElementById('excelFileRapor').click()">Impor e-Rapot (Excel/CSV)</button>
+              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('rapor')">Download Template e-Rapot</button>
+              <input type="file" id="excelFileRapor" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcelRapor()">
+            </div>
+          </div>
+          <p id="statusExcelRapor" style="font-size:13px; margin-bottom:14px; font-weight:600; color:var(--primary);"></p>
+
+          <h3 style="font-size:15px;">Input e-Rapot Satuan</h3>
+          <form id="formRaporManual" class="grid-form" style="margin-bottom:20px;">
+            <div style="grid-column: span 2;">
+              <label style="font-size:12px; font-weight:600;">Cari & Pilih Siswa</label>
+              <input type="text" id="cariSiswaRaporInput" placeholder="Ketik nama / NIS / NISN siswa..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('cariSiswaRaporInput', 'raporSiswaSelect')">
+              <select id="raporSiswaSelect" required style="width:100%;">
+                <option value="">-- Pilih Siswa --</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Semester</label>
+              <input type="text" id="raporSemester" value="Ganjil 2026/2027" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Mata Pelajaran</label>
+              <input type="text" id="raporMapel" placeholder="Nama Mata Pelajaran" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Nilai Akhir</label>
+              <input type="number" id="raporNilai" step="0.01" min="0" max="100" placeholder="88" oninput="isiPredikatOtomatisRapor()" required style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Predikat</label>
+              <input type="text" id="raporPredikat" placeholder="A / B / C / D" style="width:100%;">
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Catatan Guru</label>
+              <input type="text" id="raporCatatan" placeholder="Opsional" style="width:100%;">
+            </div>
+            <button type="submit" class="btn">Simpan e-Rapot</button>
+          </form>
+
+          <div class="toolbar" style="margin-top:8px;">
+            <h3 style="font-size:15px; margin-bottom:0;">Daftar Data e-Rapot Tersimpan</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filterSemErapotAdmin" onchange="renderTabelErapotAdmin()">
+                <option value="">Semua Semester</option>
+              </select>
+              <input type="text" id="cariTabelErapotAdmin" placeholder="Cari siswa / mapel..." oninput="renderTabelErapotAdmin()">
+            </div>
+          </div>
+
+          <div style="overflow-x:auto; max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th><th>NIS / NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Semester</th><th>Mata Pelajaran</th><th>Nilai</th><th>Predikat</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabelErapotAdmin">
+                <tr><td colspan="9" style="color:#64748b;">Memuat data e-Rapot...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL INPUT E-RAPOT ADMIN -->
+      <div id="modalErapotAdmin" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px; z-index:999;" onclick="if(event.target===this) tutupModalErapotAdmin()">
+        <div style="background:#fff; width:100%; max-width:520px; border-radius:14px; padding:22px; box-shadow:0 12px 32px rgba(0,0,0,0.2);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+            <h3 style="margin:0;">Form Input e-Rapot Siswa</h3>
+            <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="tutupModalErapotAdmin()">Tutup</button>
+          </div>
+          <form id="formModalErapotAdmin" onsubmit="simpanModalErapotAdmin(event)">
+            <div class="form-group">
+              <label>Pilih Siswa (NIS / NISN / Nama / Kelas)</label>
+              <input type="text" id="modalCariSiswaErapot" placeholder="Ketik nama, NIS, atau kelas..." style="width:100%; margin-bottom:6px;" oninput="filterDropdownUmum('modalCariSiswaErapot', 'modalSelectSiswaErapot')">
+              <select id="modalSelectSiswaErapot" required style="width:100%;"></select>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Semester</label>
+                <input type="text" id="modalSemErapot" value="Ganjil 2026/2027" required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Nilai Akhir (0-100)</label>
+                <input type="number" id="modalNilaiErapot" min="0" max="100" step="0.01" required style="width:100%;" oninput="document.getElementById('modalPredikatErapot').value = tentukanPredikatErapot(this.value)">
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Mata Pelajaran</label>
+                <input type="text" id="modalMapelErapot" placeholder="Contoh: Pemrograman / Matematika" required style="width:100%;">
+              </div>
+              <div class="form-group">
+                <label>Predikat</label>
+                <input type="text" id="modalPredikatErapot" placeholder="A / B / C / D" style="width:100%;">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Catatan Guru</label>
+              <input type="text" id="modalCatatanErapot" placeholder="Opsional" style="width:100%;">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" class="btn btn-secondary" onclick="tutupModalErapotAdmin()">Batal</button>
+              <button type="submit" class="btn">Simpan e-Rapot</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- SUB-ADMIN 6: INPUT IZIN/SAKIT & LOG PRESENSI -->
+      <div id="adm-pane-presensi" class="adm-pane">
+        <div class="panel-box">
+          <h3>Input Siswa Izin / Sakit</h3>
+          <form id="formIzinSiswa" class="grid-form">
+            <div>
+              <label style="font-size:12px; font-weight:600;">Tanggal</label>
+              <input type="date" id="izinTanggal" style="width:100%;" required>
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="font-size:12px; font-weight:600;">Cari & Pilih Siswa (Ketik Nama / NIS / Kelas)</label>
+              <div style="display:flex; gap:6px; margin-bottom:6px;">
+                <input type="text" id="cariSiswaIzinInput" placeholder="Ketik nama siswa lalu klik Cari..." style="flex:1;" oninput="filterDropdownIzinSiswa()">
+                <button type="button" class="btn btn-secondary" onclick="filterDropdownIzinSiswa()" style="padding:8px 14px;">Cari</button>
+              </div>
+              <select id="izinSiswaSelect" style="width:100%;" required>
+                <option value="">-- Pilih Siswa --</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Keterangan Status</label>
+              <select id="izinStatusSelect" style="width:100%;" required>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px; font-weight:600;">Alasan / Catatan (Opsional)</label>
+              <input type="text" id="izinCatatan" placeholder="Contoh: Acara keluarga / Demam" style="width:100%;">
+            </div>
+            <button type="submit" class="btn" id="btnSimpanIzin">Simpan Izin/Sakit</button>
+          </form>
+          <p id="statusIzinSiswa" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+        </div>
+
+        <div class="panel-box">
+          <h3>Kelola Log Presensi Hari Ini (WIB)</h3>
+          <div style="overflow-x:auto; max-height:300px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Masuk</th>
+                  <th>Pulang</th>
+                  <th>Nama Siswa</th>
+                  <th>Kelas</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabelAdminPresensi">
+                <tr><td colspan="7">Memuat log presensi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- END #adminProtectedApp -->
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI UTAMA (GANTI DENGAN URL & ANON KEY SUPABASE ANDA)
+    // =========================================================================
+    const SUPABASE_URL = 'https://gpubinlaxgalmrtijyyc.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_1u6cthckJM0BUA3WV462Bg_jh-Qw8ZY';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const BATAS_JAM_MASUK = '07:00:00';
+    const STORAGE_BUCKET = 'kartu-assets';
+
+    let tabAktif = 'scan';
+    let modeScan = 'MASUK';
+    let periodeRekap = 'HARIAN';
+    let html5QrCode = null;
+    let arahKameraSaatIni = 'environment';
+    let sedangMemproses = false;
+    let semuaSiswa = [];
+    let semuaWaliKelas = [];
+    let dataRekapTerolah = [];
+
+    // =========================================================================
+    // 1. SINKRONISASI JAM WIB (Asia/Jakarta)
+    // =========================================================================
+    function dapatkanWaktuWIB() {
+      const now = new Date();
+      const tanggalISO = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const jam24 = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
+      const tanggalTeks = now.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      return { tanggalISO, jam24, tanggalTeks };
+    }
+
+    function perbaruiJamHeader() {
+      const wib = dapatkanWaktuWIB();
+      document.getElementById('jamWib').textContent = `${wib.jam24} WIB`;
+      document.getElementById('tanggalWib').textContent = wib.tanggalTeks;
+    }
+    setInterval(perbaruiJamHeader, 1000);
+    perbaruiJamHeader();
+
+    function initFilterPeriode() {
+      const wib = dapatkanWaktuWIB();
+      const [tahun, bulan] = wib.tanggalISO.split('-');
+
+      document.getElementById('filterHarian').value = wib.tanggalISO;
+      document.getElementById('filterBulanan').value = `${tahun}-${bulan}`;
+
+      const dt = new Date(wib.tanggalISO + 'T00:00:00');
+      dt.setHours(0, 0, 0, 0);
+      dt.setDate(dt.getDate() + 3 - (dt.getDay() + 6) % 7);
+      const week1 = new Date(dt.getFullYear(), 0, 4);
+      const weekNum = 1 + Math.round(((dt - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+      document.getElementById('filterMingguan').value = `${dt.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
+
+      const thn = parseInt(tahun);
+      const selSem = document.getElementById('filterSemester');
+      const isGanjil = parseInt(bulan) >= 7;
+      selSem.innerHTML = `
+        <option value="${thn}-GANJIL" ${isGanjil ? 'selected' : ''}>Semester Ganjil ${thn}/${thn + 1} (Jul - Des ${thn})</option>
+        <option value="${thn}-GENAP" ${!isGanjil ? 'selected' : ''}>Semester Genap ${thn - 1}/${thn} (Jan - Jun ${thn})</option>
+        <option value="${thn - 1}-GANJIL">Semester Ganjil ${thn - 1}/${thn} (Jul - Des ${thn - 1})</option>
+      `;
+
+      const savedKepsek = localStorage.getItem('namaKepsek');
+      if (savedKepsek) document.getElementById('inputNamaKepsek').value = savedKepsek;
+    }
+    initFilterPeriode();
+
+    if (dapatkanWaktuWIB().jam24 >= '12:00:00') {
+      setModeScan('PULANG');
+    }
+
+    function setModeScan(mode) {
+      modeScan = mode;
+      const btnMasuk = document.getElementById('btnModeMasuk');
+      const btnPulang = document.getElementById('btnModePulang');
+      const judul = document.getElementById('judulScan');
+
+      if (mode === 'MASUK') {
+        btnMasuk.className = 'mode-btn active-masuk';
+        btnPulang.className = 'mode-btn';
+        judul.textContent = 'Scan Absen Masuk';
+        judul.style.color = '#0f766e';
+      } else {
+        btnMasuk.className = 'mode-btn';
+        btnPulang.className = 'mode-btn active-pulang';
+        judul.textContent = 'Scan Absen Pulang';
+        judul.style.color = '#0284c7';
+      }
+      document.getElementById('statusBox').style.display = 'none';
+      document.getElementById('inputNis').focus();
+    }
+
+    function bunyiBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. LISTENER MESIN SCANNER QR FISIK (USB / BLUETOOTH HID)
+    // =========================================================================
+    let bufferScanner = '';
+    let waktuKetikTerakhir = 0;
+
+    document.addEventListener('keydown', (e) => {
+      if (tabAktif !== 'scan') return;
+      const aktifEl = document.activeElement;
+      if (aktifEl && aktifEl.id === 'inputNis') return;
+      if (aktifEl && (aktifEl.tagName === 'INPUT' || aktifEl.tagName === 'SELECT')) return;
+
+      const sekarang = Date.now();
+      if (sekarang - waktuKetikTerakhir > 80) bufferScanner = '';
+      waktuKetikTerakhir = sekarang;
+
+      if (e.key === 'Enter' && bufferScanner.length >= 3) {
+        e.preventDefault();
+        const hasilScan = bufferScanner;
+        bufferScanner = '';
+        document.getElementById('inputNis').value = hasilScan;
+        prosesPresensi(hasilScan);
+      } else if (e.key.length === 1) {
+        bufferScanner += e.key;
+      }
+    });
+
+    // =========================================================================
+    // 3. NAVIGASI TAB
+    // =========================================================================
+    async function bukaTab(namaTab, tombol) {
+      if (!adminSudahLogin) {
+        await cekSesiAdmin();
+        if (!adminSudahLogin) return;
+      }
+      tabAktif = namaTab;
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(`tab-${namaTab}`).classList.add('active');
+      if (tombol) tombol.classList.add('active');
+
+      await muatDataMasterSiswa();
+
+      if (namaTab === 'scan') document.getElementById('inputNis').focus();
+      if (namaTab === 'rekap') muatRekapSesuaiPeriode();
+      if (namaTab === 'kartu') renderKartu();
+      if (namaTab === 'admin') cekSesiAdmin();
+    }
+
+    async function muatDataMasterSiswa() {
+      const { data } = await db
+        .from('siswa')
+        .select('id, nis, nisn, nik, nama, ttl, kelas, foto_url, nama_wali, wa_wali')
+        .order('kelas')
+        .order('nama');
+
+      semuaSiswa = data || [];
+      const { data: wkList } = await db
+        .from('wali_kelas')
+        .select('id, kelas, nama_walikelas, no_wa')
+        .order('kelas');
+      semuaWaliKelas = wkList || [];
+      const daftarKelas = [...new Set(semuaSiswa.map(s => s.kelas))];
+
+      ['filterKelas', 'rekapKelas'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="SEMUA">Semua Kelas</option>' +
+          daftarKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+      });
+    }
+
+    // =========================================================================
+    // 4. KAMERA SCANNER QR & PROSES PRESENSI
+    // =========================================================================
+    async function mulaiKamera() {
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+      const btnSwitch = document.getElementById('btnSwitch');
+      const statusBox = document.getElementById('statusBox');
+
+      try {
+        statusBox.style.display = 'none';
+        btnStart.textContent = 'Membuka kamera...';
+        btnStart.disabled = true;
+
+        if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+        html5QrCode = new Html5Qrcode("reader");
+
+        const camConfig = {
+          fps: 15,
+          qrbox: { width: 230, height: 230 },
+          aspectRatio: 1.0
+        };
+        try {
+          await html5QrCode.start(
+            { facingMode: arahKameraSaatIni },
+            camConfig,
+            (decodedText) => prosesPresensi(decodedText),
+            () => {}
+          );
+        } catch (errMode) {
+          arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
+          await html5QrCode.start(
+            { facingMode: arahKameraSaatIni },
+            camConfig,
+            (decodedText) => prosesPresensi(decodedText),
+            () => {}
+          );
+        }
+
+        btnStart.style.display = 'none';
+        btnSwitch.style.display = 'block';
+        btnStop.style.display = 'block';
+      } catch (err) {
+        btnStart.textContent = 'Aktifkan Kamera QR';
+        btnStart.disabled = false;
+        tampilkanStatus('Kamera sedang dipakai aplikasi lain atau izin ditolak. Tutup aplikasi lain/refresh halaman lalu coba lagi.', 'error');
+      }
+    }
+
+    async function gantiArahKamera() {
+      arahKameraSaatIni = arahKameraSaatIni === 'environment' ? 'user' : 'environment';
+      await mulaiKamera();
+    }
+
+    async function hentikanKamera() {
+      if (html5QrCode && html5QrCode.isScanning) await html5QrCode.stop();
+      document.getElementById('reader').innerHTML = 'Kamera dimatikan';
+      document.getElementById('btnStart').style.display = 'block';
+      document.getElementById('btnStart').textContent = 'Aktifkan Kamera QR';
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnSwitch').style.display = 'none';
+      document.getElementById('btnStop').style.display = 'none';
+    }
+
+    async function prosesPresensi(kodeScan) {
+      if (!kodeScan || sedangMemproses) return;
+      sedangMemproses = true;
+
+      tampilkanStatus('Memeriksa data siswa...', 'warning');
+      try {
+        const kode = kodeScan.trim();
+        let { data: siswa, error: errSiswa } = await db
+          .from('siswa')
+          .select('id, nis, nama, kelas, nama_wali, wa_wali')
+          .eq('nis', kode)
+          .maybeSingle();
+
+        if (!siswa) {
+          const resNisn = await db
+            .from('siswa')
+            .select('id, nis, nama, kelas, nama_wali, wa_wali')
+            .eq('nisn', kode)
+            .maybeSingle();
+          siswa = resNisn.data;
+          errSiswa = resNisn.error;
+        }
+
+        if (errSiswa || !siswa) {
+          tampilkanStatus(`Kode "${kode}" tidak ditemukan di database!`, 'error');
+          return;
+        }
+
+        const wib = dapatkanWaktuWIB();
+
+        if (modeScan === 'MASUK') {
+          const statusKehadiran = wib.jam24 > BATAS_JAM_MASUK ? 'Terlambat' : 'Hadir';
+
+          const { error: errPresensi } = await db
+            .from('presensi')
+            .insert([{
+              siswa_id: siswa.id,
+              tanggal: wib.tanggalISO,
+              waktu_masuk: wib.jam24,
+              status: statusKehadiran
+            }]);
+
+          if (errPresensi) {
+            if (errPresensi.code === '23505') {
+              tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah absen masuk hari ini.`, 'warning');
+            } else {
+              tampilkanStatus('Gagal menyimpan: ' + errPresensi.message, 'error');
+            }
+          } else {
+            let infoPoin = '';
+            if (statusKehadiran === 'Terlambat') {
+              const poinTerlambat = 5;
+              const catatanTerlambat = `Otomatis absen masuk pukul ${wib.jam24.slice(0, 5)} WIB (>07:00)`;
+              const { data: adaPoin } = await db
+                .from('poin_pelanggaran')
+                .select('id')
+                .eq('siswa_id', siswa.id)
+                .eq('tanggal', wib.tanggalISO)
+                .eq('jenis_pelanggaran', 'Terlambat masuk sekolah')
+                .maybeSingle();
+
+              if (!adaPoin) {
+                const { error: errPoin } = await db
+                  .from('poin_pelanggaran')
+                  .insert([{
+                    siswa_id: siswa.id,
+                    tanggal: wib.tanggalISO,
+                    jenis_pelanggaran: 'Terlambat masuk sekolah',
+                    poin: poinTerlambat,
+                    keterangan: catatanTerlambat
+                  }]);
+                if (!errPoin) {
+                  infoPoin = ` • +${poinTerlambat} poin pelanggaran tercatat`;
+                }
+              }
+            }
+            bunyiBeep();
+            const pesanWaScan = buatTeksNotifScanWali(siswa, 'MASUK', statusKehadiran, wib.tanggalTeks, wib.jam24.slice(0, 5));
+            tampilkanStatus(
+              `MASUK: ${siswa.nama} (${siswa.kelas}) tercatat ${statusKehadiran.toUpperCase()} pukul ${wib.jam24.slice(0, 5)} WIB${infoPoin}.`,
+              'success',
+              siswa.wa_wali ? { nomor: siswa.wa_wali, pesan: pesanWaScan, label: 'Kirim Info ke WA Wali Murid' } : null
+            );
+            muatLogHariIni();
+          }
+        } else {
+          const { data: catatanHariIni } = await db
+            .from('presensi')
+            .select('id, waktu_masuk, waktu_pulang')
+            .eq('siswa_id', siswa.id)
+            .eq('tanggal', wib.tanggalISO)
+            .maybeSingle();
+
+          if (!catatanHariIni) {
+            tampilkanStatus(`${siswa.nama} (${siswa.kelas}) belum tercatat ABSEN MASUK hari ini!`, 'error');
+            return;
+          }
+
+          if (catatanHariIni.waktu_pulang) {
+            tampilkanStatus(`${siswa.nama} sudah tercatat pulang pada pukul ${catatanHariIni.waktu_pulang.slice(0, 5)} WIB.`, 'warning');
+            return;
+          }
+
+          const { error: errPulang } = await db
+            .from('presensi')
+            .update({ waktu_pulang: wib.jam24 })
+            .eq('id', catatanHariIni.id);
+
+          if (errPulang) {
+            tampilkanStatus('Gagal mencatat pulang: ' + errPulang.message, 'error');
+          } else {
+            bunyiBeep();
+            const pesanWaPulang = buatTeksNotifScanWali(siswa, 'PULANG', 'Pulang', wib.tanggalTeks, wib.jam24.slice(0, 5));
+            tampilkanStatus(
+              `PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`,
+              'info-pulang',
+              siswa.wa_wali ? { nomor: siswa.wa_wali, pesan: pesanWaPulang, label: 'Kirim Info Pulang ke WA Wali' } : null
+            );
+            muatLogHariIni();
+          }
+        }
+      } finally {
+        document.getElementById('inputNis').value = '';
+        document.getElementById('inputNis').focus();
+        setTimeout(() => { sedangMemproses = false; }, 1800);
+      }
+    }
+
+    function normalisasiNomorWa(nomor) {
+      if (!nomor) return '';
+      let clean = String(nomor).replace(/[^0-9]/g, '');
+      if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+      return clean;
+    }
+
+    function buatTeksNotifScanWali(siswa, jenisScan, statusKehadiran, tanggalTeks, jamStr) {
+      const sapaan = siswa.nama_wali ? `Yth. ${siswa.nama_wali}` : `Yth. Bapak/Ibu Wali Murid dari *${siswa.nama}*`;
+      if (jenisScan === 'PULANG') {
+        return `${sapaan},\n\nKami informasikan bahwa ananda *${siswa.nama}* (Kelas *${siswa.kelas}*) telah melakukan *ABSEN PULANG* dari *SMK NU 1 Kedungpring* pada:\n• Hari/Tanggal: ${tanggalTeks}\n• Pukul: ${jamStr} WIB\n\nTerima kasih.`;
+      }
+      const ketStatus = statusKehadiran === 'Terlambat'
+        ? `*TERLAMBAT* (melewati batas pukul 07.00 WIB)`
+        : `*HADIR TEPAT WAKTU*`;
+      return `${sapaan},\n\nKami informasikan bahwa ananda *${siswa.nama}* (Kelas *${siswa.kelas}*) telah melakukan *ABSEN MASUK* di *SMK NU 1 Kedungpring* pada:\n• Hari/Tanggal: ${tanggalTeks}\n• Pukul: ${jamStr} WIB\n• Status: ${ketStatus}\n\nTerima kasih atas perhatian Bapak/Ibu.`;
+    }
+
+    function tampilkanStatus(pesan, tipe, waOpt = null) {
+      const box = document.getElementById('statusBox');
+      box.className = `status-box ${tipe}`;
+      box.innerHTML = '';
+      const span = document.createElement('div');
+      span.textContent = pesan;
+      box.appendChild(span);
+
+      if (waOpt && waOpt.nomor) {
+        const waClean = normalisasiNomorWa(waOpt.nomor);
+        if (waClean) {
+          const link = document.createElement('a');
+          link.href = `https://wa.me/${waClean}?text=${encodeURIComponent(waOpt.pesan)}`;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'wa-btn';
+          link.style.marginTop = '8px';
+          link.textContent = waOpt.label || 'Kirim Notifikasi WA';
+          box.appendChild(link);
+        }
+      }
+    }
+
+    async function muatLogHariIni() {
+      const hariIniWIB = dapatkanWaktuWIB().tanggalISO;
+      const { data } = await db
+        .from('presensi')
+        .select('waktu_masuk, waktu_pulang, status, siswa(nama, kelas)')
+        .eq('tanggal', hariIniWIB)
+        .order('waktu_masuk', { ascending: false })
+        .limit(6);
+
+      const container = document.getElementById('daftarHadir');
+      if (!data || data.length === 0) {
+        container.innerHTML = '<p style="color:#64748b; font-size:13px;">Belum ada aktivitas presensi hari ini.</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(item => {
+        const isIzinSakit = item.status === 'Izin' || item.status === 'Sakit';
+        const infoPulang = item.waktu_pulang ? ` | Pulang ${item.waktu_pulang.slice(0, 5)}` : '';
+        const teksKanan = isIzinSakit
+          ? `${item.status.toUpperCase()}`
+          : `Masuk ${(item.waktu_masuk || '00:00').slice(0, 5)}${infoPulang} WIB`;
+        const warnaTeks = isIzinSakit ? '#0284c7' : (item.status === 'Terlambat' ? '#b45309' : '#0f766e');
+        return `
+          <div class="log-item">
+            <span><strong>${item.siswa.nama}</strong> (${item.siswa.kelas})</span>
+            <span style="color:${warnaTeks}; font-weight:600; text-align:right;">
+              ${teksKanan}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. REKAP MULTI-PERIODE (HARIAN, MINGGUAN, BULANAN, SEMESTER)
+    // =========================================================================
+    function setPeriodeRekap(periode, tombol) {
+      periodeRekap = periode;
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+      tombol.classList.add('active');
+
+      document.getElementById('filterHarian').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+      document.getElementById('filterMingguan').style.display = periode === 'MINGGUAN' ? 'inline-block' : 'none';
+      document.getElementById('filterBulanan').style.display = periode === 'BULANAN' ? 'inline-block' : 'none';
+      document.getElementById('filterSemester').style.display = periode === 'SEMESTER' ? 'inline-block' : 'none';
+      document.getElementById('rekapStatus').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+      document.getElementById('btnKirimWaWaliKelas').style.display = periode === 'HARIAN' ? 'inline-block' : 'none';
+
+      muatRekapSesuaiPeriode();
+    }
+
+    function hitungRentangTanggal() {
+      if (periodeRekap === 'HARIAN') {
+        const tgl = document.getElementById('filterHarian').value;
+        return { mulai: tgl, akhir: tgl, label: `Tanggal: ${tgl}` };
+      }
+      if (periodeRekap === 'MINGGUAN') {
+        const val = document.getElementById('filterMingguan').value;
+        const [thnStr, wkStr] = val.split('-W');
+        const thn = parseInt(thnStr);
+        const wk = parseInt(wkStr);
+        const jan4 = new Date(Date.UTC(thn, 0, 4));
+        const dayOfWeek = jan4.getUTCDay() || 7;
+        const seninMinggu1 = new Date(jan4);
+        seninMinggu1.setUTCDate(jan4.getUTCDate() - dayOfWeek + 1);
+
+        const seninTarget = new Date(seninMinggu1);
+        seninTarget.setUTCDate(seninMinggu1.getUTCDate() + (wk - 1) * 7);
+        const sabtuTarget = new Date(seninTarget);
+        sabtuTarget.setUTCDate(seninTarget.getUTCDate() + 5);
+
+        const mulai = seninTarget.toISOString().split('T')[0];
+        const akhir = sabtuTarget.toISOString().split('T')[0];
+        return { mulai, akhir, label: `Minggu ke-${wk} Tahun ${thn} (${mulai} s/d ${akhir})` };
+      }
+      if (periodeRekap === 'BULANAN') {
+        const val = document.getElementById('filterBulanan').value;
+        const [thn, bln] = val.split('-');
+        const hariTerakhir = new Date(parseInt(thn), parseInt(bln), 0).getDate();
+        const mulai = `${thn}-${bln}-01`;
+        const akhir = `${thn}-${bln}-${String(hariTerakhir).padStart(2, '0')}`;
+        return { mulai, akhir, label: `Bulan ${bln}/${thn} (${mulai} s/d ${akhir})` };
+      }
+      if (periodeRekap === 'SEMESTER') {
+        const val = document.getElementById('filterSemester').value;
+        const [thn, tipe] = val.split('-');
+        if (tipe === 'GANJIL') {
+          return { mulai: `${thn}-07-01`, akhir: `${thn}-12-31`, label: `Semester Ganjil (${thn}-07-01 s/d ${thn}-12-31)` };
+        } else {
+          return { mulai: `${thn}-01-01`, akhir: `${thn}-06-30`, label: `Semester Genap (${thn}-01-01 s/d ${thn}-06-30)` };
+        }
+      }
+    }
+
+    async function muatRekapSesuaiPeriode() {
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const rentang = hitungRentangTanggal();
+      document.getElementById('infoRentangTanggal').textContent = `Periode Aktif: ${rentang.label}`;
+
+      const { data: logs } = await db
+        .from('presensi')
+        .select('siswa_id, tanggal, waktu_masuk, waktu_pulang, status')
+        .gte('tanggal', rentang.mulai)
+        .lte('tanggal', rentang.akhir);
+
+      const daftarLog = logs || [];
+
+      if (periodeRekap === 'HARIAN') {
+        const mapLog = new Map();
+        daftarLog.forEach(l => mapLog.set(l.siswa_id, l));
+
+        dataRekapTerolah = semuaSiswa.map(s => {
+          const l = mapLog.get(s.id);
+          const isIzinSakit = l && (l.status === 'Izin' || l.status === 'Sakit');
+          return {
+            id: s.id,
+            nis: s.nis,
+            nama: s.nama,
+            kelas: s.kelas,
+            nama_wali: s.nama_wali || '',
+            wa_wali: s.wa_wali || '',
+            masuk: (l && l.waktu_masuk && !isIzinSakit) ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-',
+            pulang: (l && l.waktu_pulang && !isIzinSakit) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-',
+            status: l ? l.status : 'Tidak Masuk'
+          };
+        });
+      } else {
+        const hariEfektifSet = new Set(daftarLog.map(l => l.tanggal));
+        const totalHariEfektif = hariEfektifSet.size;
+
+        dataRekapTerolah = semuaSiswa.map(s => {
+          const logSiswa = daftarLog.filter(l => l.siswa_id === s.id);
+          const jmlHadirTepat = logSiswa.filter(l => l.status === 'Hadir').length;
+          const jmlTerlambat = logSiswa.filter(l => l.status === 'Terlambat').length;
+          const jmlIzin = logSiswa.filter(l => l.status === 'Izin').length;
+          const jmlSakit = logSiswa.filter(l => l.status === 'Sakit').length;
+          const totalTercatat = logSiswa.length;
+          const totalHadirFisik = jmlHadirTepat + jmlTerlambat;
+          const jmlTidakMasuk = Math.max(0, totalHariEfektif - totalTercatat);
+          const persen = totalHariEfektif > 0 ? Math.round((totalHadirFisik / totalHariEfektif) * 100) : 0;
+
+          return {
+            nis: s.nis,
+            nama: s.nama,
+            kelas: s.kelas,
+            hariEfektif: totalHariEfektif,
+            hadirTepat: jmlHadirTepat,
+            terlambat: jmlTerlambat,
+            izin: jmlIzin,
+            sakit: jmlSakit,
+            tidakMasuk: jmlTidakMasuk,
+            persentase: persen
+          };
+        });
+      }
+
+      renderTabelRekap();
+    }
+
+    function renderTabelRekap() {
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const filterStatus = document.getElementById('rekapStatus').value;
+      const thead = document.getElementById('tabelRekapHead');
+      const tbody = document.getElementById('tabelRekapBody');
+      const panelTidakMasuk = document.getElementById('panelTidakMasukHarian');
+
+      const perKelas = dataRekapTerolah.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
+
+      if (periodeRekap === 'HARIAN') {
+        const listHadir = perKelas.filter(r => r.status === 'Hadir');
+        const listTerlambat = perKelas.filter(r => r.status === 'Terlambat');
+        const listIzinSakit = perKelas.filter(r => r.status === 'Izin' || r.status === 'Sakit');
+        const listTidakMasuk = perKelas.filter(r => r.status === 'Tidak Masuk');
+
+        document.getElementById('lblStat1').textContent = 'HADIR TEPAT WAKTU';
+        document.getElementById('statVal1').textContent = listHadir.length;
+        document.getElementById('lblStat2').textContent = 'TERLAMBAT (>07:00)';
+        document.getElementById('statVal2').textContent = listTerlambat.length;
+        document.getElementById('lblStat3').textContent = 'IZIN / SAKIT';
+        document.getElementById('statVal3').textContent = listIzinSakit.length;
+        document.getElementById('lblStat4').textContent = 'TIDAK MASUK (ALPA)';
+        document.getElementById('statVal4').textContent = listTidakMasuk.length;
+
+        panelTidakMasuk.style.display = 'block';
+        document.getElementById('judulTidakMasuk').textContent =
+          `Daftar Siswa Tidak Masuk Tanpa Keterangan / Belum Absen (${listTidakMasuk.length} Siswa)`;
+        const chipContainer = document.getElementById('listChipTidakMasuk');
+        if (listTidakMasuk.length === 0) {
+          chipContainer.innerHTML = '<span style="color:#166534; font-size:13px; font-weight:600;">Semua siswa tercatat hadir atau memiliki keterangan izin/sakit!</span>';
+        } else {
+          chipContainer.innerHTML = listTidakMasuk.map(s => {
+            const escNis = String(s.nis).replace(/'/g, "\\'");
+            const hasWa = normalisasiNomorWa(s.wa_wali);
+            return `<div class="absent-chip" style="display:inline-flex; align-items:center; gap:6px;">
+              <span><strong>${s.nama}</strong> (${s.kelas})</span>
+              <button type="button" onclick="kirimWaWaliMurid('${escNis}')" style="background:${hasWa ? '#16a34a' : '#64748b'}; color:#fff; border:none; border-radius:5px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;" title="${hasWa ? 'Kirim WA ke ' + s.wa_wali : 'No. WA wali belum diisi (buka WA manual)'}">WA Wali</button>
+            </div>`;
+          }).join('');
+        }
+
+        thead.innerHTML = `
+          <tr>
+            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th><th>Notifikasi WA Wali</th>
+          </tr>
+        `;
+
+        const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+        if (hasil.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="color:#64748b;">Tidak ada data yang sesuai filter.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = hasil.map((r, i) => {
+          let badgeClass = 'badge-belum';
+          if (r.status === 'Hadir') badgeClass = 'badge-hadir';
+          if (r.status === 'Terlambat') badgeClass = 'badge-terlambat';
+          if (r.status === 'Izin') badgeClass = 'badge-izin';
+          if (r.status === 'Sakit') badgeClass = 'badge-sakit';
+
+          const escNis = String(r.nis).replace(/'/g, "\\'");
+          const waClean = normalisasiNomorWa(r.wa_wali);
+          const btnColor = waClean ? '#16a34a' : '#94a3b8';
+          const labelBtn = waClean ? 'Kirim WA' : 'WA (No. Kosong)';
+
+          return `
+            <tr>
+              <td>${i + 1}</td>
+              <td style="font-family:monospace;">${r.nis}</td>
+              <td><strong>${r.nama}</strong></td>
+              <td>${r.kelas}</td>
+              <td>${r.masuk}</td>
+              <td>${r.pulang}</td>
+              <td><span class="badge ${badgeClass}">${r.status}</span></td>
+              <td>
+                <button type="button" class="wa-btn" style="border:none; cursor:pointer; background:${btnColor};" onclick="kirimWaWaliMurid('${escNis}')" title="${waClean ? 'Wali: ' + (r.nama_wali || '-') + ' (' + r.wa_wali + ')' : 'Nomor WA wali murid belum diisi di Admin Panel'}">${labelBtn}</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        panelTidakMasuk.style.display = 'none';
+
+        const totalHadir = perKelas.reduce((acc, r) => acc + r.hadirTepat, 0);
+        const totalTerlambat = perKelas.reduce((acc, r) => acc + r.terlambat, 0);
+        const totalIzinSakit = perKelas.reduce((acc, r) => acc + r.izin + r.sakit, 0);
+        const totalAlpa = perKelas.reduce((acc, r) => acc + r.tidakMasuk, 0);
+
+        document.getElementById('lblStat1').textContent = 'TOTAL HADIR (HARI)';
+        document.getElementById('statVal1').textContent = totalHadir;
+        document.getElementById('lblStat2').textContent = 'TOTAL TERLAMBAT';
+        document.getElementById('statVal2').textContent = totalTerlambat;
+        document.getElementById('lblStat3').textContent = 'TOTAL IZIN / SAKIT';
+        document.getElementById('statVal3').textContent = totalIzinSakit;
+        document.getElementById('lblStat4').textContent = 'TOTAL ALPA';
+        document.getElementById('statVal4').textContent = totalAlpa;
+
+        thead.innerHTML = `
+          <tr>
+            <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
+            <th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>Kehadiran (%)</th>
+          </tr>
+        `;
+
+        if (perKelas.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" style="color:#64748b;">Tidak ada data siswa pada kelas ini.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = perKelas.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td style="font-family:monospace;">${r.nis}</td>
+            <td><strong>${r.nama}</strong></td>
+            <td>${r.kelas}</td>
+            <td><span class="badge badge-hadir">${r.hadirTepat}</span></td>
+            <td><span class="badge badge-terlambat">${r.terlambat}</span></td>
+            <td><span class="badge badge-izin">${r.izin}</span></td>
+            <td><span class="badge badge-sakit">${r.sakit}</span></td>
+            <td><span class="badge badge-belum">${r.tidakMasuk}</span></td>
+            <td><strong>${r.persentase}%</strong></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function unduhRekapCSV() {
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const rentang = hitungRentangTanggal();
+      const perKelas = dataRekapTerolah.filter(r => filterKelas === 'SEMUA' || r.kelas === filterKelas);
+
+      if (perKelas.length === 0) return alert('Tidak ada data untuk diunduh.');
+
+      let csvRows = [];
+      if (periodeRekap === 'HARIAN') {
+        const filterStatus = document.getElementById('rekapStatus').value;
+        const hasil = perKelas.filter(r => filterStatus === 'SEMUA' || r.status === filterStatus);
+        csvRows.push('No,Tanggal,NIS,Nama Siswa,Kelas,Jam Masuk (WIB),Jam Pulang (WIB),Status');
+        hasil.forEach((r, i) => {
+          csvRows.push(`${i + 1},"${rentang.mulai}","${r.nis}","${r.nama}","${r.kelas}","${r.masuk}","${r.pulang}","${r.status}"`);
+        });
+      } else {
+        csvRows.push('No,Periode,NIS,Nama Siswa,Kelas,Hari Efektif,Hadir Tepat Waktu,Terlambat,Izin,Sakit,Tidak Masuk (Alpa),Persentase Kehadiran');
+        perKelas.forEach((r, i) => {
+          csvRows.push(`${i + 1},"${rentang.label}","${r.nis}","${r.nama}","${r.kelas}",${r.hariEfektif},${r.hadirTepat},${r.terlambat},${r.izin},${r.sakit},${r.tidakMasuk},"${r.persentase}%"`);
+        });
+      }
+
+      const csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", `Rekap_${periodeRekap}_${filterKelas}_${rentang.mulai}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function formatTanggalIndo(isoDate) {
+      if (!isoDate) return dapatkanWaktuWIB().tanggalTeks;
+      const dt = new Date(isoDate + 'T00:00:00');
+      return dt.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+
+    function buatPesanWaWaliMurid(r, tanggalIndo) {
+      const sapaan = r.nama_wali ? `Yth. ${r.nama_wali}` : `Yth. Bapak/Ibu Wali Murid dari *${r.nama}*`;
+      let rincian = '';
+      if (r.status === 'Hadir') {
+        rincian = `Ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *HADIR TEPAT WAKTU* di *SMK NU 1 Kedungpring* pada ${tanggalIndo}:\n• Jam Masuk: ${r.masuk}\n• Jam Pulang: ${r.pulang}`;
+      } else if (r.status === 'Terlambat') {
+        rincian = `Kami informasikan bahwa ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *TERLAMBAT* hadir di *SMK NU 1 Kedungpring* pada ${tanggalIndo}:\n• Jam Masuk: ${r.masuk} (batas masuk pukul 07.00 WIB)\n• Jam Pulang: ${r.pulang}\n\nMohon kerja sama Bapak/Ibu untuk mengingatkan ananda agar berangkat lebih awal.`;
+      } else if (r.status === 'Izin' || r.status === 'Sakit') {
+        rincian = `Kami informasikan bahwa ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat berstatus *${r.status.toUpperCase()}* pada ${tanggalIndo} di *SMK NU 1 Kedungpring*.`;
+      } else {
+        rincian = `Kami informasikan bahwa hingga saat ini ananda *${r.nama}* (Kelas *${r.kelas}*) tercatat *BELUM HADIR / TANPA KETERANGAN* di *SMK NU 1 Kedungpring* pada ${tanggalIndo}.\n\nMohon konfirmasi dari Bapak/Ibu apabila ananda berhalangan hadir (Sakit/Izin).`;
+      }
+      return `${sapaan},\n\n${rincian}\n\nTerima kasih.\n_Admin Presensi SMK NU 1 Kedungpring_`;
+    }
+
+    function kirimWaWaliMurid(nis) {
+      const r = dataRekapTerolah.find(item => String(item.nis) === String(nis));
+      if (!r) return alert('Data siswa tidak ditemukan.');
+
+      const tglIso = document.getElementById('filterHarian').value;
+      const tanggalIndo = formatTanggalIndo(tglIso);
+      const pesan = buatPesanWaWaliMurid(r, tanggalIndo);
+      const waClean = normalisasiNomorWa(r.wa_wali);
+
+      if (waClean) {
+        window.open(`https://wa.me/${waClean}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+      } else {
+        const lanjut = confirm(
+          `Nomor WhatsApp wali murid untuk ${r.nama} belum diisi di Admin Panel.\n\nKlik OK untuk membuka WhatsApp dan memilih kontak secara manual, atau Batal untuk mengisi nomor WA di Admin Panel terlebih dahulu.`
+        );
+        if (lanjut) {
+          window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
+        }
+      }
+    }
+
+    function buatDataRekapKelasWa(namaKelas, tglIso) {
+      const listKelas = dataRekapTerolah.filter(r => r.kelas === namaKelas);
+      const wk = semuaWaliKelas.find(w => w.kelas === namaKelas);
+      const tanggalIndo = formatTanggalIndo(tglIso);
+
+      const hadir = listKelas.filter(r => r.status === 'Hadir');
+      const terlambat = listKelas.filter(r => r.status === 'Terlambat');
+      const izinSakit = listKelas.filter(r => r.status === 'Izin' || r.status === 'Sakit');
+      const alpa = listKelas.filter(r => r.status === 'Tidak Masuk');
+
+      const sapaanWk = wk && wk.nama_walikelas
+        ? `Yth. Bapak/Ibu *${wk.nama_walikelas}* (Wali Kelas *${namaKelas}*),`
+        : `Yth. Bapak/Ibu Wali Kelas *${namaKelas}*,`;
+
+      const teksTerlambat = terlambat.length === 0
+        ? '- Nihil'
+        : terlambat.map((s, idx) => `${idx + 1}. ${s.nama} (${s.masuk})`).join('\n');
+
+      const teksIzinSakit = izinSakit.length === 0
+        ? '- Nihil'
+        : izinSakit.map((s, idx) => `${idx + 1}. ${s.nama} (${s.status})`).join('\n');
+
+      const teksAlpa = alpa.length === 0
+        ? '- Nihil'
+        : alpa.map((s, idx) => `${idx + 1}. ${s.nama}`).join('\n');
+
+      const teks = [
+        `*REKAP PRESENSI HARIAN - SMK NU 1 KEDUNGPRING*`,
+        `${sapaanWk}`,
+        `Berikut laporan kehadiran siswa kelas *${namaKelas}* pada *${tanggalIndo}*:`,
+        ``,
+        `*Ringkasan Kehadiran (${listKelas.length} Siswa):*`,
+        `• Hadir Tepat Waktu: ${hadir.length} siswa`,
+        `• Terlambat (>07.00): ${terlambat.length} siswa`,
+        `• Izin / Sakit: ${izinSakit.length} siswa`,
+        `• Belum Hadir / Alpa: ${alpa.length} siswa`,
+        ``,
+        `*Siswa Terlambat:*`,
+        teksTerlambat,
+        ``,
+        `*Siswa Izin / Sakit:*`,
+        teksIzinSakit,
+        ``,
+        `*Siswa Belum Hadir / Alpa:*`,
+        teksAlpa,
+        ``,
+        `Terima kasih.`
+      ].join('\n');
+
+      return {
+        kelas: namaKelas,
+        wk,
+        waClean: wk ? normalisasiNomorWa(wk.no_wa) : '',
+        ringkasan: { total: listKelas.length, hadir: hadir.length, terlambat: terlambat.length, izinSakit: izinSakit.length, alpa: alpa.length },
+        teks
+      };
+    }
+
+    function kirimRekapWaWaliKelas() {
+      if (periodeRekap !== 'HARIAN') {
+        alert('Fitur kirim rekap WhatsApp wali kelas tersedia pada mode Rekap Harian.');
+        return;
+      }
+
+      const filterKelas = document.getElementById('rekapKelas').value;
+      const tglIso = document.getElementById('filterHarian').value;
+
+      if (filterKelas !== 'SEMUA') {
+        const info = buatDataRekapKelasWa(filterKelas, tglIso);
+        if (info.waClean) {
+          window.open(`https://wa.me/${info.waClean}?text=${encodeURIComponent(info.teks)}`, '_blank', 'noopener');
+          return;
+        }
+      }
+
+      // Jika filter "Semua Kelas" atau nomor WA wali kelas belum diisi, tampilkan daftar kirim per kelas
+      const daftarKelas = filterKelas === 'SEMUA'
+        ? [...new Set(semuaSiswa.map(s => s.kelas))]
+        : [filterKelas];
+
+      const tanggalIndo = formatTanggalIndo(tglIso);
+      document.getElementById('subModalWaWaliKelas').textContent =
+        `Tanggal: ${tanggalIndo} • Klik "Kirim WA" untuk mengirim laporan kelas ke WhatsApp Wali Kelas.`;
+
+      const tbody = document.getElementById('tabelModalWaWaliKelas');
+      if (daftarKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">Belum ada data kelas.</td></tr>';
+      } else {
+        tbody.innerHTML = daftarKelas.map((kls, idx) => {
+          const info = buatDataRekapKelasWa(kls, tglIso);
+          const namaWk = info.wk ? info.wk.nama_walikelas : '<span style="color:#dc2626;">Wali kelas belum diatur</span>';
+          const noWaTeks = info.wk && info.wk.no_wa
+            ? `<span style="color:#0f766e; font-family:monospace;">${info.wk.no_wa}</span>`
+            : `<span style="color:#b45309; font-size:11.5px;">No. WA kosong (buka WA manual)</span>`;
+          const waHref = info.waClean
+            ? `https://wa.me/${info.waClean}?text=${encodeURIComponent(info.teks)}`
+            : `https://wa.me/?text=${encodeURIComponent(info.teks)}`;
+
+          return `
+            <tr>
+              <td><strong>${kls}</strong></td>
+              <td>
+                <div><strong>${namaWk}</strong></div>
+                <div>${noWaTeks}</div>
+              </td>
+              <td style="font-size:12px;">
+                Hadir: <strong>${info.ringkasan.hadir}</strong> •
+                Telat: <strong>${info.ringkasan.terlambat}</strong> •
+                Izin/Sakit: <strong>${info.ringkasan.izinSakit}</strong> •
+                Alpa: <strong style="color:#dc2626;">${info.ringkasan.alpa}</strong>
+              </td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <a href="${waHref}" target="_blank" rel="noopener" class="wa-btn">Kirim WA</a>
+                  <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="salinRekapKelasWa('${kls.replace(/'/g, "\\'")}', this)">Salin Teks</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('modalWaWaliKelas').style.display = 'flex';
+    }
+
+    function tutupModalWaWaliKelas() {
+      document.getElementById('modalWaWaliKelas').style.display = 'none';
+    }
+
+    async function salinRekapKelasWa(namaKelas, btnEl) {
+      const tglIso = document.getElementById('filterHarian').value;
+      const info = buatDataRekapKelasWa(namaKelas, tglIso);
+      try {
+        await navigator.clipboard.writeText(info.teks);
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Tersalin!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1500);
+      } catch (e) {
+        alert('Gagal menyalin otomatis. Silakan gunakan tombol Kirim WA.');
+      }
+    }
+
+    // =========================================================================
+    // 6. GENERATOR KARTU PELAJAR VERTIKAL (DEPAN & BELAKANG)
+    // =========================================================================
+    function getPublicAssetUrl(fileName) {
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(fileName);
+      return `${data.publicUrl}?t=${Date.now()}`;
+    }
+
+    function buatSidebarHtml(logoUrl) {
+      return `
+        <div class="kp-sidebar">
+          <div class="kp-vertical-text">
+            <div class="kp-school-name">SMK NU 1 KEDUNGPRING</div>
+            <div class="kp-school-addr">
+              Alamat : Desa Kalen RT. 004/RW. 002 Kec. Kedungpring Kab. Lamongan Jawa<br>
+              Timur Telp. 081332892077. Kode Pos 62272 e-mail: YPM45kalen@gmail.com
+            </div>
+          </div>
+          <div class="kp-logo-box">
+            <img src="${logoUrl}" alt="Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div class="kp-logo-placeholder" style="display:none;">SMK<br>NU 1</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKartu() {
+      const kelas = document.getElementById('filterKelas').value;
+      const cari = document.getElementById('cariNama').value.toLowerCase();
+      const grid = document.getElementById('cardGrid');
+
+      const logoUrl = getPublicAssetUrl('logo-sekolah.png');
+      const ttdUrl = getPublicAssetUrl('ttd-kepsek.png');
+      const namaKepsek = document.getElementById('inputNamaKepsek').value || 'Muhammad Bahtiar Adityas, S.Kom, MM';
+
+      const filtered = semuaSiswa.filter(s =>
+        (kelas === 'SEMUA' || s.kelas === kelas) &&
+        (s.nama.toLowerCase().includes(cari) || s.nis.toLowerCase().includes(cari))
+      );
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="color:#64748b;">Tidak ada kartu siswa yang sesuai filter.</p>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map((s, i) => {
+        const fotoHtml = s.foto_url
+          ? `<img src="${s.foto_url}" alt="Foto ${s.nama}">`
+          : `<div class="kp-photo-empty">PAS FOTO<br>3 x 4</div>`;
+
+        return `
+          <div class="kartu-pair">
+            <!-- SISI DEPAN KARTU -->
+            <div class="kp-card">
+              ${buatSidebarHtml(logoUrl)}
+              <div class="kp-front-main">
+                <div class="kp-photo-frame">${fotoHtml}</div>
+                <div class="kp-student-title">${s.nama}</div>
+
+                <table class="kp-bio-table">
+                  <tr>
+                    <td class="kp-bio-label">NIS</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nis || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">NISN</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nisn || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">NIK</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.nik || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">T.T.L</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.ttl || '-'}</td>
+                  </tr>
+                  <tr>
+                    <td class="kp-bio-label">JURUSAN</td>
+                    <td class="kp-bio-sep">:</td>
+                    <td>${s.kelas || '-'}</td>
+                  </tr>
+                </table>
+
+                <div class="kp-sign-area">
+                  <div class="kp-sign-role">Kepala Sekolah</div>
+                  <div class="kp-sign-img-wrap">
+                    <img src="${ttdUrl}" alt="TTD" onerror="this.style.display='none';">
+                  </div>
+                  <div class="kp-sign-name">${namaKepsek}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SISI BELAKANG KARTU (JANJI PELAJAR + QR CODE PRESENSI) -->
+            <div class="kp-card">
+              ${buatSidebarHtml(logoUrl)}
+              <div class="kp-back-main">
+                <div class="kp-janji-wrap">
+                  <div class="kp-janji-title">JANJI PELAJAR</div>
+                  <div class="kp-janji-list">
+                    <div class="kp-janji-item">: Bertaqwa Kepada Tuhan Yang Maha Esa</div>
+                    <div class="kp-janji-item">: Menjunjung Tinggi Kehormatan Sekolah, Orang Tua dan Guru</div>
+                    <div class="kp-janji-item">: Bertindak Jujur, Sopan dan Tahu Harga Diri</div>
+                    <div class="kp-janji-item">: Belajar Dengan Rajin, Sungguh-Sungguh dan Penuh Kesadaran</div>
+                    <div class="kp-janji-item">: Mematuhi Tata Tertib Sekolah, Mempererat Persatuan dan Kesatuan Pelajar</div>
+                  </div>
+                </div>
+
+                <div class="kp-qr-bottom">
+                  <div class="kp-qr-note">QR Presensi<br>NIS: ${s.nis}</div>
+                  <div class="kp-qr-box" id="qr-${i}"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      filtered.forEach((s, i) => {
+        const el = document.getElementById(`qr-${i}`);
+        el.innerHTML = '';
+        new QRCode(el, {
+          text: String(s.nis).trim(),
+          width: 128,
+          height: 128,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. ADMIN PANEL (AUTENTIKASI, UPLOAD ASET, BIODATA & FOTO SISWA)
+    // =========================================================================
+    function simpanNamaKepsek(val) {
+      localStorage.setItem('namaKepsek', val);
+    }
+
+    async function uploadAsetTetap(inputEl, fileName) {
+      if (!inputEl.files.length) return;
+      const status = document.getElementById('statusAsetKartu');
+      status.textContent = `Mengunggah ${fileName}...`;
+
+      const file = inputEl.files[0];
+      const { error } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(fileName, file, { upsert: true });
+
+      if (error) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal upload aset: ' + error.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = `Berhasil memperbarui ${fileName}! Silakan cek tab Cetak Kartu Pelajar.`;
+        inputEl.value = '';
+      }
+    }
+
+    async function uploadFotoSiswa(siswaId, nis, inputEl) {
+      if (!inputEl.files.length) return;
+      const status = document.getElementById('statusAdminSiswa');
+      status.textContent = 'Mengunggah pas foto siswa...';
+
+      const file = inputEl.files[0];
+      const ext = file.name.split('.').pop();
+      const cleanNis = nis.replace(/[^a-zA-Z0-9]/g, '_');
+      const filePath = `siswa/${cleanNis}_${Date.now()}.${ext}`;
+
+      const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, file, { upsert: true });
+      if (upErr) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal upload foto: ' + upErr.message;
+        return;
+      }
+
+      const { data: pub } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      const { error: dbErr } = await db.from('siswa').update({ foto_url: pub.publicUrl }).eq('id', siswaId);
+
+      if (dbErr) {
+        status.style.color = '#dc2626';
+        status.textContent = 'Gagal menyimpan URL foto: ' + dbErr.message;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = 'Pas foto siswa berhasil diperbarui!';
+        muatTabelAdmin();
+      }
+    }
+
+    let adminSudahLogin = false;
+
+    async function cekSesiAdmin() {
+      const { data: { session } } = await db.auth.getSession();
+      const gateEl = document.getElementById('adminGateOverlay');
+      const appEl = document.getElementById('adminProtectedApp');
+
+      if (session) {
+        adminSudahLogin = true;
+        gateEl.style.display = 'none';
+        appEl.style.display = 'block';
+        document.getElementById('headerAdminBadge').textContent = session.user.email;
+        document.getElementById('adminLoginBox').style.display = 'none';
+        document.getElementById('adminDashboardBox').style.display = 'block';
+        document.getElementById('adminEmailLabel').textContent = 'Login sebagai: ' + session.user.email;
+        muatLogHariIni();
+        if (tabAktif === 'admin') muatTabelAdmin();
+        if (tabAktif === 'scan') document.getElementById('inputNis').focus();
+      } else {
+        adminSudahLogin = false;
+        if (html5QrCode && html5QrCode.isScanning) {
+          try { await hentikanKamera(); } catch (e) {}
+        }
+        gateEl.style.display = 'block';
+        appEl.style.display = 'none';
+        document.getElementById('adminLoginBox').style.display = 'block';
+        document.getElementById('adminDashboardBox').style.display = 'none';
+      }
+    }
+
+    async function prosesLoginGateAdmin(e) {
+      e.preventDefault();
+      const email = document.getElementById('gateEmailLogin').value.trim();
+      const password = document.getElementById('gatePassLogin').value;
+      const btn = document.getElementById('btnGateLogin');
+      const errBox = document.getElementById('gateLoginError');
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi akun admin...';
+      errBox.textContent = '';
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = 'Masuk Portal Admin';
+
+      if (error) {
+        errBox.textContent = 'Login gagal: Email atau password admin salah.';
+      } else {
+        document.getElementById('gatePassLogin').value = '';
+        await cekSesiAdmin();
+      }
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailLogin').value;
+      const password = document.getElementById('passLogin').value;
+      const btn = document.getElementById('btnLogin');
+      const errBox = document.getElementById('loginError');
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      errBox.textContent = '';
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = 'Masuk Dashboard';
+
+      if (error) {
+        errBox.textContent = 'Login gagal: Email atau password salah.';
+      } else {
+        cekSesiAdmin();
+      }
+    });
+
+    async function logoutAdmin() {
+      await db.auth.signOut();
+      cekSesiAdmin();
+    }
+
+    function filterDropdownIzinSiswa() {
+      const keyword = (document.getElementById('cariSiswaIzinInput').value || '').toLowerCase().trim();
+      const selIzin = document.getElementById('izinSiswaSelect');
+      const hasil = semuaSiswa.filter(s =>
+        s.nama.toLowerCase().includes(keyword) ||
+        (s.nis && s.nis.toLowerCase().includes(keyword)) ||
+        (s.kelas && s.kelas.toLowerCase().includes(keyword))
+      );
+
+      if (hasil.length === 0) {
+        selIzin.innerHTML = '<option value="">-- Siswa tidak ditemukan --</option>';
+        return;
+      }
+
+      const headerOpt = keyword
+        ? `<option value="">-- Ditemukan ${hasil.length} siswa (klik untuk pilih) --</option>`
+        : '<option value="">-- Pilih Siswa --</option>';
+
+      selIzin.innerHTML = headerOpt +
+        hasil.map(s => `<option value="${s.id}">${s.nama} - ${s.kelas} (${s.nis})</option>`).join('');
+
+      if (hasil.length === 1) {
+        selIzin.value = hasil[0].id;
+      }
+    }
+
+    async function muatTabelAdmin() {
+      await muatDataMasterSiswa();
+      document.getElementById('izinTanggal').value = dapatkanWaktuWIB().tanggalISO;
+      document.getElementById('cariSiswaIzinInput').value = '';
+      filterDropdownIzinSiswa();
+      const tbodySiswa = document.getElementById('tabelAdminSiswa');
+      tbodySiswa.innerHTML = semuaSiswa.map(s => `
+        <tr>
+          <td>
+            ${s.foto_url
+              ? `<img src="${s.foto_url}" style="width:32px; height:40px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;">`
+              : `<span style="font-size:11px; color:#94a3b8;">Belum ada</span>`}
+          </td>
+          <td style="font-family:monospace;">
+            <strong>${s.nis}</strong><br>
+            <span style="font-size:11px; color:#64748b;">NISN: ${s.nisn || '-'}</span>
+          </td>
+          <td>
+            <strong>${s.nama}</strong><br>
+            <span style="font-size:11px; color:#64748b;">${s.ttl || ''}</span>
+          </td>
+          <td>${s.kelas}</td>
+          <td>
+            <div style="font-size:12.5px;"><strong>${s.nama_wali || '-'}</strong></div>
+            <div style="font-size:11.5px; color:#0f766e;">${s.wa_wali || '-'}</div>
+            <button type="button" style="font-size:11px; padding:2px 6px; margin-top:3px; cursor:pointer;" onclick="editWaliSiswa('${s.id}', '${(s.nama_wali||'').replace(/'/g, '')}', '${(s.wa_wali||'').replace(/'/g, '')}', '${(s.ttl||'').replace(/'/g, '')}')">Edit Wali/TTL</button>
+          </td>
+          <td>
+            <input type="file" accept="image/*" style="font-size:11px; padding:4px; max-width:155px;" onchange="uploadFotoSiswa('${s.id}', '${s.nis}', this)">
+          </td>
+          <td><button class="btn btn-danger" onclick="hapusSiswa('${s.id}', '${s.nama}')">Hapus</button></td>
+        </tr>
+      `).join('');
+
+      const hariIni = dapatkanWaktuWIB().tanggalISO;
+      const { data: logs } = await db
+        .from('presensi')
+        .select('id, tanggal, waktu_masuk, waktu_pulang, status, siswa(nama, kelas)')
+        .eq('tanggal', hariIni)
+        .order('waktu_masuk', { ascending: false });
+
+      const tbodyPresensi = document.getElementById('tabelAdminPresensi');
+      if (!logs || logs.length === 0) {
+        tbodyPresensi.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada catatan presensi hari ini.</td></tr>';
+      } else {
+        tbodyPresensi.innerHTML = logs.map(l => {
+          const isIzinSakit = l.status === 'Izin' || l.status === 'Sakit';
+          return `
+          <tr>
+            <td>${l.tanggal}</td>
+            <td>${(l.waktu_masuk && !isIzinSakit) ? l.waktu_masuk.slice(0, 5) : '-'}</td>
+            <td>${(l.waktu_pulang && !isIzinSakit) ? l.waktu_pulang.slice(0, 5) : '-'}</td>
+            <td><strong>${l.siswa.nama}</strong></td>
+            <td>${l.siswa.kelas}</td>
+            <td><strong>${l.status}</strong></td>
+            <td><button class="btn btn-danger" onclick="hapusLogPresensi('${l.id}')">Hapus</button></td>
+          </tr>
+        `;}).join('');
+      }
+    }
+
+    async function uploadBanyakFotoSiswa() {
+      const inputEl = document.getElementById('fileBanyakFoto');
+      const status = document.getElementById('statusAdminSiswa');
+      if (!inputEl.files.length) return alert('Pilih satu atau beberapa file foto terlebih dahulu.');
+
+      status.style.color = '#0f766e';
+      status.textContent = `Memproses ${inputEl.files.length} foto...`;
+
+      let berhasil = 0;
+      let tidakCocok = [];
+
+      for (const file of inputEl.files) {
+        const namaTanpaExt = file.name.replace(/\.[^/.]+$/, '').trim().toLowerCase();
+        const bersihNamaFile = namaTanpaExt.replace(/[^a-z0-9]/g, '');
+
+        const siswaCocok = semuaSiswa.find(s => {
+          const nisBersih = (s.nis || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const namaBersih = (s.nama || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          return (nisBersih && nisBersih === bersihNamaFile) || (namaBersih && namaBersih === bersihNamaFile);
+        });
+
+        if (!siswaCocok) {
+          tidakCocok.push(file.name);
+          continue;
+        }
+
+        const ext = file.name.split('.').pop();
+        const cleanNis = siswaCocok.nis.replace(/[^a-zA-Z0-9]/g, '_');
+        const filePath = `siswa/${cleanNis}_${Date.now()}.${ext}`;
+
+        const { error: upErr } = await db.storage.from(STORAGE_BUCKET).upload(filePath, file, { upsert: true });
+        if (!upErr) {
+          const { data: pub } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+          const { error: dbErr } = await db.from('siswa').update({ foto_url: pub.publicUrl }).eq('id', siswaCocok.id);
+          if (!dbErr) berhasil++;
+        }
+      }
+
+      inputEl.value = '';
+      await muatTabelAdmin();
+
+      if (tidakCocok.length > 0) {
+        status.style.color = '#b45309';
+        status.textContent = `Berhasil: ${berhasil} foto. Tidak cocok (${tidakCocok.length}): ${tidakCocok.join(', ')}`;
+      } else {
+        status.style.color = '#0f766e';
+        status.textContent = `Semua ${berhasil} pas foto berhasil dipasangkan ke siswa!`;
+      }
+    }
+
+    async function hapusSiswa(id, nama) {
+      if (!confirm(`Hapus siswa "${nama}" beserta seluruh riwayat kehadirannya?`)) return;
+      const { error } = await db.from('siswa').delete().eq('id', id);
+      if (!error) muatTabelAdmin();
+    }
+
+    async function hapusLogPresensi(id) {
+      if (!confirm('Hapus catatan presensi ini?')) return;
+      const { error } = await db.from('presensi').delete().eq('id', id);
+      if (!error) {
+        muatTabelAdmin();
+        muatLogHariIni();
+      }
+    }
+
+    document.getElementById('formIzinSiswa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tanggal = document.getElementById('izinTanggal').value;
+      const siswaId = document.getElementById('izinSiswaSelect').value;
+      const statusVal = document.getElementById('izinStatusSelect').value;
+      const catatan = document.getElementById('izinCatatan').value.trim();
+      const statusEl = document.getElementById('statusIzinSiswa');
+      const btn = document.getElementById('btnSimpanIzin');
+
+      if (!siswaId) return;
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const payload = {
+        siswa_id: siswaId,
+        tanggal: tanggal,
+        waktu_masuk: null,
+        status: statusVal
+      };
+
+      const { error } = await db
+        .from('presensi')
+        .upsert([payload], { onConflict: 'siswa_id,tanggal' });
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Izin/Sakit';
+
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan izin: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        const infoCat = catatan ? ` (${catatan})` : '';
+        statusEl.textContent = `Status ${statusVal}${infoCat} berhasil dicatat untuk tanggal ${tanggal}!`;
+        document.getElementById('izinCatatan').value = '';
+        document.getElementById('cariSiswaIzinInput').value = '';
+        muatTabelAdmin();
+        muatLogHariIni();
+      }
+    });
+
+
+    // =========================================================================
+    // 9. ADMIN SUB-TABS, IMPORT EXCEL & PENGELOLA DATA PORTAL
+    // =========================================================================
+    function bukaSubAdmin(paneName, btn) {
+      document.querySelectorAll('.adm-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.adm-sub-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`adm-pane-${paneName}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+
+      if (paneName === 'walikelas') muatAdminWaliKelas();
+      if (paneName === 'jadwal') muatAdminJadwal();
+      if (paneName === 'poin') {
+        document.getElementById('poinTanggal').value = dapatkanWaktuWIB().tanggalISO;
+        filterDropdownUmum('cariSiswaPoinInput', 'poinSiswaSelect');
+        muatAdminPoin();
+      }
+      if (paneName === 'rapor') {
+        filterDropdownUmum('cariSiswaRaporInput', 'raporSiswaSelect');
+        muatAdminErapot();
+      }
+    }
+
+    function filterDropdownUmum(inputId, selectId) {
+      const kw = (document.getElementById(inputId).value || '').toLowerCase().trim();
+      const sel = document.getElementById(selectId);
+      const hasil = semuaSiswa.filter(s =>
+        s.nama.toLowerCase().includes(kw) ||
+        (s.nis && s.nis.toLowerCase().includes(kw)) ||
+        (s.kelas && s.kelas.toLowerCase().includes(kw))
+      );
+      sel.innerHTML = '<option value="">-- Pilih Siswa --</option>' +
+        hasil.map(s => `<option value="${s.id}">${s.nama} - ${s.kelas} (${s.nis})</option>`).join('');
+      if (hasil.length === 1) sel.value = hasil[0].id;
+    }
+
+    async function editWaliSiswa(id, namaWaliLama, waLama, ttlLama) {
+      const namaWali = prompt('Masukkan Nama Orang Tua / Wali Murid:', namaWaliLama);
+      if (namaWali === null) return;
+      const waWali = prompt('Masukkan Nomor WhatsApp Wali Murid (contoh: 08123456789):', waLama);
+      if (waWali === null) return;
+      const ttlBaru = prompt('Tanggal Lahir Siswa (untuk login portal, contoh: Lamongan, 15 Agustus 2008):', ttlLama);
+      if (ttlBaru === null) return;
+
+      const { error } = await db.from('siswa').update({
+        nama_wali: namaWali.trim(),
+        wa_wali: waWali.trim(),
+        ttl: ttlBaru.trim()
+      }).eq('id', id);
+
+      if (error) alert('Gagal memperbarui data: ' + error.message);
+      else muatTabelAdmin();
+    }
+
+    // --- TEMPLATE & IMPORT EXCEL ---
+    function unduhTemplateExcel(jenis) {
+      let rows = [];
+      let filename = 'Template.xlsx';
+
+      if (jenis === 'siswa') {
+        rows = [
+          { nis: '3089/102.427', nisn: '0081234567', nik: '3524010101080001', nama: 'AHMAD FAUZI', ttl: 'Lamongan, 12 Mei 2008', kelas: 'X DKV 1', nama_wali: 'Bapak Suparman', wa_wali: '081234567890' }
+        ];
+        filename = 'Template_Import_Siswa_dan_Wali.xlsx';
+      } else if (jenis === 'jadwal') {
+        rows = [
+          { kelas: 'X DKV 1', hari: 'Senin', jam_ke: '1-2 (07.00 - 08.30)', mata_pelajaran: 'Desain Grafis', guru_pengampu: 'Bapak Budi Santoso, S.Kom' },
+          { kelas: 'X DKV 1', hari: 'Senin', jam_ke: '3-4 (08.30 - 10.00)', mata_pelajaran: 'Bahasa Indonesia', guru_pengampu: 'Ibu Siti Aminah, S.Pd' }
+        ];
+        filename = 'Template_Import_Jadwal_Pelajaran.xlsx';
+      } else if (jenis === 'rapor') {
+        rows = [
+          { nis: '3089/102.427', semester: 'Ganjil 2026/2027', mata_pelajaran: 'Pendidikan Agama Islam', nilai_akhir: 88, predikat: 'A', catatan: 'Sangat baik dalam praktik ibadah' },
+          { nis: '3089/102.427', semester: 'Ganjil 2026/2027', mata_pelajaran: 'Dasar-Dasar DKV', nilai_akhir: 90, predikat: 'A', catatan: 'Kreatif dan disiplin' }
+        ];
+        filename = 'Template_Import_Nilai_Rapor.xlsx';
+      }
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data');
+      XLSX.writeFile(wb, filename);
+    }
+
+    function bacaFileExcel(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          resolve(XLSX.utils.sheet_to_json(sheet, { defval: '' }));
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function importExcelSiswa() {
+      const fileInput = document.getElementById('excelFileSiswa');
+      const statusEl = document.getElementById('statusExcelSiswa');
+      if (!fileInput.files.length) return alert('Pilih file Excel (.xlsx/.csv) terlebih dahulu.');
+
+      statusEl.style.color = '#0f766e';
+      statusEl.textContent = 'Membaca file Excel siswa...';
+
+      try {
+        const rows = await bacaFileExcel(fileInput.files[0]);
+        const payload = rows
+          .filter(r => String(r.nis || r.NIS || '').trim() && String(r.nama || r.NAMA || '').trim())
+          .map(r => ({
+            nis: String(r.nis || r.NIS).trim(),
+            nisn: String(r.nisn || r.NISN || '').trim(),
+            nik: String(r.nik || r.NIK || '').trim(),
+            nama: String(r.nama || r.NAMA).trim(),
+            ttl: String(r.ttl || r.TTL || '').trim(),
+            kelas: String(r.kelas || r.KELAS || '').trim(),
+            nama_wali: String(r.nama_wali || r.NAMA_WALI || '').trim(),
+            wa_wali: String(r.wa_wali || r.WA_WALI || '').trim()
+          }));
+
+        if (payload.length === 0) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Format kolom tidak sesuai template (wajib ada kolom nis dan nama).';
+          return;
+        }
+
+        const { error } = await db.from('siswa').upsert(payload, { onConflict: 'nis' });
+        if (error) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Gagal import Excel: ' + error.message;
+        } else {
+          statusEl.textContent = `Berhasil mengimpor ${payload.length} data siswa & wali murid!`;
+          fileInput.value = '';
+          muatTabelAdmin();
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'File Excel tidak dapat dibaca: ' + err.message;
+      }
+    }
+
+    async function importExcelJadwal() {
+      const fileInput = document.getElementById('excelFileJadwal');
+      const statusEl = document.getElementById('statusExcelJadwal');
+      if (!fileInput.files.length) return alert('Pilih file Excel jadwal terlebih dahulu.');
+
+      statusEl.style.color = '#0f766e';
+      statusEl.textContent = 'Mengimpor jadwal pelajaran...';
+
+      try {
+        const rows = await bacaFileExcel(fileInput.files[0]);
+        const payload = rows
+          .filter(r => String(r.kelas || r.KELAS || '').trim() && String(r.mata_pelajaran || r.MATA_PELAJARAN || '').trim())
+          .map(r => ({
+            kelas: String(r.kelas || r.KELAS).trim(),
+            hari: String(r.hari || r.HARI || 'Senin').trim(),
+            jam_ke: String(r.jam_ke || r.JAM_KE || '').trim(),
+            mata_pelajaran: String(r.mata_pelajaran || r.MATA_PELAJARAN).trim(),
+            guru_pengampu: String(r.guru_pengampu || r.GURU_PENGAMPU || '').trim()
+          }));
+
+        const { error } = await db.from('jadwal_pelajaran').insert(payload);
+        if (error) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Gagal import jadwal: ' + error.message;
+        } else {
+          statusEl.textContent = `Berhasil mengimpor ${payload.length} baris jadwal pelajaran!`;
+          fileInput.value = '';
+          muatAdminJadwal();
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Error membaca file: ' + err.message;
+      }
+    }
+
+    async function importExcelRapor() {
+      const fileInput = document.getElementById('excelFileRapor');
+      const statusEl = document.getElementById('statusExcelRapor');
+      if (!fileInput.files.length) return alert('Pilih file Excel nilai rapor terlebih dahulu.');
+
+      statusEl.style.color = '#0f766e';
+      statusEl.textContent = 'Mencocokkan NIS dan mengimpor nilai rapor...';
+
+      try {
+        const rows = await bacaFileExcel(fileInput.files[0]);
+        const mapNisToId = new Map();
+        semuaSiswa.forEach(s => mapNisToId.set(String(s.nis).trim(), s.id));
+
+        const payload = [];
+        let tidakKetemu = 0;
+
+        rows.forEach(r => {
+          const nisRow = String(r.nis || r.NIS || '').trim();
+          const siswaId = mapNisToId.get(nisRow);
+          if (!siswaId) {
+            if (nisRow) tidakKetemu++;
+            return;
+          }
+          payload.push({
+            siswa_id: siswaId,
+            semester: String(r.semester || r.SEMESTER || 'Ganjil 2026/2027').trim(),
+            mata_pelajaran: String(r.mata_pelajaran || r.MATA_PELAJARAN || '').trim(),
+            nilai_akhir: parseFloat(r.nilai_akhir || r.NILAI_AKHIR || 0),
+            predikat: String(r.predikat || r.PREDIKAT || '').trim(),
+            catatan: String(r.catatan || r.CATATAN || '').trim()
+          });
+        });
+
+        if (payload.length === 0) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Tidak ada baris nilai dengan NIS yang cocok di database.';
+          return;
+        }
+
+        const { error } = await db.from('nilai_rapor').insert(payload);
+        if (error) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Gagal import rapor: ' + error.message;
+        } else {
+          statusEl.textContent = `Berhasil mengimpor ${payload.length} nilai mata pelajaran!` +
+            (tidakKetemu ? ` (${tidakKetemu} baris dilewati karena NIS tidak cocok)` : '');
+          fileInput.value = '';
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Error membaca file: ' + err.message;
+      }
+    }
+
+    // --- KELOLA WALI KELAS & LOGIN USERNAME/PASSWORD WALI KELAS ---
+    document.getElementById('formWaliKelas').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kelas = document.getElementById('wkKelas').value.trim();
+      const nama_walikelas = document.getElementById('wkNama').value.trim();
+      const no_wa = document.getElementById('wkWa').value.trim();
+      const username = document.getElementById('wkUsername').value.trim();
+      const password = document.getElementById('wkPassword').value;
+      const statusEl = document.getElementById('statusWaliKelas');
+
+      const { error } = await db.from('wali_kelas').upsert(
+        [{ kelas, nama_walikelas, no_wa, username, password }],
+        { onConflict: 'kelas' }
+      );
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        statusEl.textContent = `Wali kelas ${kelas} beserta akun login (${username}) berhasil disimpan!`;
+        document.getElementById('formWaliKelas').reset();
+        muatAdminWaliKelas();
+      }
+    });
+
+    function isiFormEditWaliKelas(kelas, nama, wa, username, password) {
+      document.getElementById('wkKelas').value = kelas;
+      document.getElementById('wkNama').value = nama;
+      document.getElementById('wkWa').value = wa;
+      document.getElementById('wkUsername').value = username;
+      document.getElementById('wkPassword').value = password;
+      document.getElementById('wkUsername').focus();
+    }
+
+    async function muatAdminWaliKelas() {
+      const { data } = await db.from('wali_kelas').select('*').order('kelas');
+      const tbody = document.getElementById('tabelAdminWaliKelas');
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada data wali kelas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(w => {
+        const esc = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <tr>
+            <td><strong>${w.kelas}</strong></td>
+            <td>${w.nama_walikelas}</td>
+            <td>${w.no_wa || '-'}</td>
+            <td style="font-family:monospace;">${w.username || '-'}</td>
+            <td style="font-family:monospace;">${w.password || '-'}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="isiFormEditWaliKelas('${esc(w.kelas)}', '${esc(w.nama_walikelas)}', '${esc(w.no_wa)}', '${esc(w.username)}', '${esc(w.password)}')">Edit Akun</button>
+              <button type="button" class="btn btn-danger" onclick="hapusItemTabel('wali_kelas', '${w.id}', muatAdminWaliKelas)">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loginWaliKelas(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginWkUsername').value.trim();
+      const password = document.getElementById('loginWkPassword').value;
+      const errBox = document.getElementById('loginWkError');
+      errBox.textContent = '';
+
+      const { data, error } = await db
+        .from('wali_kelas')
+        .select('*')
+        .eq('username', username)
+        .eq('password', password)
+        .maybeSingle();
+
+      if (error || !data) {
+        errBox.textContent = 'Username atau password wali kelas tidak sesuai.';
+        return;
+      }
+
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const siswaKelas = semuaSiswa.filter(s => s.kelas === data.kelas);
+
+      document.getElementById('panelPortalWaliKelas').style.display = 'block';
+      document.getElementById('judulDashboardWaliKelas').textContent = `Dashboard Wali Kelas — ${data.kelas}`;
+      document.getElementById('infoAkunWaliKelasAktif').textContent =
+        `Wali Kelas: ${data.nama_walikelas} • Username: ${data.username} • Jumlah Siswa: ${siswaKelas.length}`;
+
+      const tbody = document.getElementById('tabelSiswaWaliKelas');
+      if (siswaKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada data siswa pada kelas ini.</td></tr>';
+      } else {
+        tbody.innerHTML = siswaKelas.map((s, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${s.nis || '-'}</td>
+            <td style="font-family:monospace;">${s.nisn || '-'}</td>
+            <td><strong>${s.nama}</strong></td>
+            <td>${s.nama_wali || '-'}</td>
+            <td>${s.wa_wali || '-'}</td>
+          </tr>
+        `).join('');
+      }
+      document.getElementById('formLoginWaliKelas').reset();
+    }
+
+    function keluarModeWaliKelas() {
+      document.getElementById('panelPortalWaliKelas').style.display = 'none';
+      document.getElementById('tabelSiswaWaliKelas').innerHTML = '<tr><td colspan="6">Belum ada data siswa kelas.</td></tr>';
+    }
+
+    // --- KELOLA JADWAL MANUAL ---
+    document.getElementById('formJadwalManual').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        kelas: document.getElementById('jdKelas').value.trim(),
+        hari: document.getElementById('jdHari').value,
+        jam_ke: document.getElementById('jdJam').value.trim(),
+        mata_pelajaran: document.getElementById('jdMapel').value.trim(),
+        guru_pengampu: document.getElementById('jdGuru').value.trim()
+      };
+      const { error } = await db.from('jadwal_pelajaran').insert([payload]);
+      if (!error) {
+        document.getElementById('jdMapel').value = '';
+        muatAdminJadwal();
+      } else alert('Gagal menambah jadwal: ' + error.message);
+    });
+
+    async function muatAdminJadwal() {
+      const { data } = await db.from('jadwal_pelajaran').select('*').order('kelas').order('hari');
+      const tbody = document.getElementById('tabelAdminJadwal');
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Belum ada jadwal pelajaran.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(j => `
+        <tr>
+          <td><strong>${j.kelas}</strong></td>
+          <td>${j.hari}</td>
+          <td>${j.jam_ke}</td>
+          <td>${j.mata_pelajaran}</td>
+          <td>${j.guru_pengampu || '-'}</td>
+          <td><button class="btn btn-danger" onclick="hapusItemTabel('jadwal_pelajaran', '${j.id}', muatAdminJadwal)">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // --- KELOLA POIN PELANGGARAN ---
+    document.getElementById('formPoinPelanggaran').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('statusPoinAdmin');
+      const payload = {
+        tanggal: document.getElementById('poinTanggal').value,
+        siswa_id: document.getElementById('poinSiswaSelect').value,
+        jenis_pelanggaran: document.getElementById('poinJenis').value.trim(),
+        poin: parseInt(document.getElementById('poinAngka').value) || 0,
+        keterangan: document.getElementById('poinKet').value.trim()
+      };
+      const { error } = await db.from('poin_pelanggaran').insert([payload]);
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        statusEl.textContent = 'Catatan poin pelanggaran berhasil disimpan!';
+        document.getElementById('poinJenis').value = '';
+        document.getElementById('poinKet').value = '';
+        muatAdminPoin();
+      }
+    });
+
+    async function muatAdminPoin() {
+      const { data } = await db
+        .from('poin_pelanggaran')
+        .select('id, tanggal, jenis_pelanggaran, poin, keterangan, siswa(nama, kelas)')
+        .order('tanggal', { ascending: false })
+        .limit(30);
+      const tbody = document.getElementById('tabelAdminPoin');
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada catatan pelanggaran.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(p => `
+        <tr>
+          <td>${p.tanggal}</td>
+          <td><strong>${p.siswa ? p.siswa.nama : '-'}</strong></td>
+          <td>${p.siswa ? p.siswa.kelas : '-'}</td>
+          <td>${p.jenis_pelanggaran}</td>
+          <td><span class="badge badge-belum">+${p.poin}</span></td>
+          <td>${p.keterangan || '-'}</td>
+          <td><button class="btn btn-danger" onclick="hapusItemTabel('poin_pelanggaran', '${p.id}', muatAdminPoin)">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // --- KELOLA E-RAPOT ADMIN ---
+    let dataErapotAdmin = [];
+
+    function tentukanPredikatErapot(nilai) {
+      const n = parseFloat(nilai);
+      if (isNaN(n)) return '';
+      if (n >= 90) return 'A';
+      if (n >= 80) return 'B';
+      if (n >= 70) return 'C';
+      return 'D';
+    }
+
+    function isiPredikatOtomatisRapor() {
+      const n = document.getElementById('raporNilai').value;
+      const predEl = document.getElementById('raporPredikat');
+      if (n !== '' && !predEl.dataset.edited) {
+        predEl.value = tentukanPredikatErapot(n);
+      }
+    }
+
+    function bukaModalErapotAdmin() {
+      document.getElementById('formModalErapotAdmin').reset();
+      document.getElementById('modalSemErapot').value = 'Ganjil 2026/2027';
+      document.getElementById('modalCariSiswaErapot').value = '';
+      filterDropdownUmum('modalCariSiswaErapot', 'modalSelectSiswaErapot');
+      document.getElementById('modalErapotAdmin').style.display = 'flex';
+    }
+
+    function tutupModalErapotAdmin() {
+      document.getElementById('modalErapotAdmin').style.display = 'none';
+    }
+
+    async function simpanModalErapotAdmin(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById('statusExcelRapor');
+      const siswaId = document.getElementById('modalSelectSiswaErapot').value;
+      if (!siswaId) return alert('Pilih siswa terlebih dahulu.');
+
+      const nilai = parseFloat(document.getElementById('modalNilaiErapot').value);
+      const predikat = document.getElementById('modalPredikatErapot').value.trim() || tentukanPredikatErapot(nilai);
+
+      const payload = {
+        siswa_id: siswaId,
+        semester: document.getElementById('modalSemErapot').value.trim(),
+        mata_pelajaran: document.getElementById('modalMapelErapot').value.trim(),
+        nilai_akhir: nilai,
+        predikat,
+        catatan: document.getElementById('modalCatatanErapot').value.trim()
+      };
+
+      const { error } = await db.from('nilai_rapor').insert([payload]);
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan e-Rapot: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        statusEl.textContent = `Data e-Rapot ${payload.mata_pelajaran} berhasil disimpan!`;
+        tutupModalErapotAdmin();
+        muatAdminErapot();
+      }
+    }
+
+    document.getElementById('formRaporManual').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('statusExcelRapor');
+      const nilai = parseFloat(document.getElementById('raporNilai').value);
+      const predikat = document.getElementById('raporPredikat').value.trim() || tentukanPredikatErapot(nilai);
+
+      const payload = {
+        siswa_id: document.getElementById('raporSiswaSelect').value,
+        semester: document.getElementById('raporSemester').value.trim(),
+        mata_pelajaran: document.getElementById('raporMapel').value.trim(),
+        nilai_akhir: nilai,
+        predikat,
+        catatan: document.getElementById('raporCatatan').value.trim()
+      };
+      const { error } = await db.from('nilai_rapor').insert([payload]);
+      if (error) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Gagal menyimpan e-Rapot: ' + error.message;
+      } else {
+        statusEl.style.color = '#0f766e';
+        statusEl.textContent = `Data e-Rapot ${payload.mata_pelajaran} berhasil disimpan!`;
+        document.getElementById('raporMapel').value = '';
+        document.getElementById('raporNilai').value = '';
+        document.getElementById('raporPredikat').value = '';
+        muatAdminErapot();
+      }
+    });
+
+    async function muatAdminErapot() {
+      if (semuaSiswa.length === 0) await muatDataMasterSiswa();
+      const { data, error } = await db.from('nilai_rapor').select('*').order('id', { ascending: false });
+      const tbody = document.getElementById('tabelErapotAdmin');
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:#dc2626;">Gagal memuat e-Rapot: ${error.message}</td></tr>`;
+        return;
+      }
+      dataErapotAdmin = data || [];
+      const semList = [...new Set(dataErapotAdmin.map(r => r.semester).filter(Boolean))];
+      const selSem = document.getElementById('filterSemErapotAdmin');
+      const prevSem = selSem.value;
+      selSem.innerHTML = '<option value="">Semua Semester</option>' + semList.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (semList.includes(prevSem)) selSem.value = prevSem;
+      renderTabelErapotAdmin();
+    }
+
+    function renderTabelErapotAdmin() {
+      const sem = document.getElementById('filterSemErapotAdmin').value;
+      const kw = (document.getElementById('cariTabelErapotAdmin').value || '').toLowerCase().trim();
+      const tbody = document.getElementById('tabelErapotAdmin');
+      const mapSiswa = new Map(semuaSiswa.map(s => [s.id, s]));
+
+      const filtered = dataErapotAdmin.filter(r => {
+        const s = mapSiswa.get(r.siswa_id) || {};
+        const cocokSem = !sem || r.semester === sem;
+        const cocokKw = !kw ||
+          String(s.nama || '').toLowerCase().includes(kw) ||
+          String(s.nis || '').toLowerCase().includes(kw) ||
+          String(s.nisn || '').toLowerCase().includes(kw) ||
+          String(r.mata_pelajaran || '').toLowerCase().includes(kw);
+        return cocokSem && cocokKw;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b;">Belum ada data e-Rapot tersimpan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        const s = mapSiswa.get(r.siswa_id) || {};
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${s.nisn || s.nis || '-'}</td>
+            <td><strong>${s.nama || '-'}</strong></td>
+            <td>${s.kelas || '-'}</td>
+            <td>${r.semester || '-'}</td>
+            <td>${r.mata_pelajaran || '-'}</td>
+            <td><strong>${r.nilai_akhir ?? '-'}</strong></td>
+            <td><span class="badge badge-hadir">${r.predikat || '-'}</span></td>
+            <td><button class="btn btn-danger" onclick="hapusItemTabel('nilai_rapor', '${r.id}', muatAdminErapot)">Hapus</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function hapusItemTabel(namaTabel, id, callbackRefresh) {
+      if (!confirm('Hapus data ini?')) return;
+      const { error } = await db.from(namaTabel).delete().eq('id', id);
+      if (!error && callbackRefresh) callbackRefresh();
+    }
+
+    // Inisialisasi Awal: Wajib cek sesi login admin sebelum menampilkan fitur
+    cekSesiAdmin();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log('Service Worker terdaftar'))
+          .catch((err) => console.error('Gagal daftar SW:', err));
+      });
+    }
+  </script>
+</body>
+</html>

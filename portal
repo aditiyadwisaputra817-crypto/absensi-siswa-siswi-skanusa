@@ -357,17 +357,32 @@
       btn.textContent = 'Memverifikasi data...';
       errBox.textContent = '';
 
-      const { data: siswa, error } = await db
+      const kodeBersih = nisn.replace(/\s+/g, '');
+      const { data: daftarSiswa, error } = await db
         .from('siswa')
-        .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali')
-        .eq('nisn', nisn)
-        .maybeSingle();
+        .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali');
 
       btn.disabled = false;
       btn.textContent = 'Buka Data Siswa';
 
-      if (error || !siswa) {
-        errBox.textContent = 'NISN tidak ditemukan. Pastikan nomor NISN sudah benar.';
+      if (error) {
+        errBox.textContent = 'Gagal membaca database: ' + error.message;
+        return;
+      }
+
+      if (!daftarSiswa || daftarSiswa.length === 0) {
+        errBox.textContent = 'Data siswa kosong atau akses baca (RLS) tabel siswa di Supabase belum aktif.';
+        return;
+      }
+
+      const siswa = daftarSiswa.find(s => {
+        const dbNisn = String(s.nisn || '').trim().replace(/^'+/, '');
+        const dbNis = String(s.nis || '').trim().replace(/^'+/, '');
+        return dbNisn === kodeBersih || dbNis === kodeBersih;
+      });
+
+      if (!siswa) {
+        errBox.textContent = `NISN "${kodeBersih}" tidak ditemukan di antara ${daftarSiswa.length} data siswa.`;
         return;
       }
 

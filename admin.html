@@ -651,7 +651,20 @@
       <!-- SUB-ADMIN 2: DATA WALI KELAS -->
       <div id="adm-pane-walikelas" class="adm-pane">
         <div class="panel-box">
-          <h3>Kelola Data & Akun Login Wali Kelas</h3>
+          <h3>Import Data Wali Kelas dari Excel (.xlsx / .csv)</h3>
+          <div class="excel-box">
+            <p style="font-size:13px; margin-bottom:8px;">
+              Kolom Excel: <strong>kelas, nama_walikelas, no_wa, username, password</strong>.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-secondary" onclick="unduhTemplateExcel('walikelas')">Download Template Excel Wali Kelas</button>
+              <input type="file" id="excelFileWaliKelas" accept=".xlsx,.xls,.csv" style="flex:1;">
+              <button type="button" class="btn" onclick="importExcelWaliKelas()">Import Excel Wali Kelas</button>
+            </div>
+            <p id="statusExcelWaliKelas" style="font-size:13px; margin-top:8px; font-weight:600; color:var(--primary);"></p>
+          </div>
+
+          <h3>Kelola Data & Akun Login Wali Kelas (Manual)</h3>
           <form id="formWaliKelas" class="grid-form" style="margin-bottom:16px;">
             <div>
               <label style="font-size:12px; font-weight:600;">Kelas / Jurusan</label>
@@ -2529,6 +2542,12 @@
           { nis: '3089/102.427', nisn: '0081234567', nik: '3524010101080001', nama: 'AHMAD FAUZI', ttl: 'Lamongan, 12 Mei 2008', kelas: 'X DKV 1', nama_wali: 'Bapak Suparman', wa_wali: '081234567890' }
         ];
         filename = 'Template_Import_Siswa_dan_Wali.xlsx';
+      } else if (jenis === 'walikelas') {
+        rows = [
+          { kelas: 'X DKV 1', nama_walikelas: 'Bapak Budi Santoso, S.Kom', no_wa: '081234567890', username: 'walikelas_dkv1', password: 'password123' },
+          { kelas: 'X TKJ 1', nama_walikelas: 'Ibu Siti Aminah, S.Pd', no_wa: '081298765432', username: 'walikelas_tkj1', password: 'password123' }
+        ];
+        filename = 'Template_Import_Data_Wali_Kelas.xlsx';
       } else if (jenis === 'jadwal') {
         rows = [
           { kelas: 'X DKV 1', hari: 'Senin', jam_ke: '1-2 (07.00 - 08.30)', mata_pelajaran: 'Desain Grafis', guru_pengampu: 'Bapak Budi Santoso, S.Kom' },
@@ -2604,6 +2623,54 @@
       } catch (err) {
         statusEl.style.color = '#dc2626';
         statusEl.textContent = 'File Excel tidak dapat dibaca: ' + err.message;
+      }
+    }
+
+    async function importExcelWaliKelas() {
+      const fileInput = document.getElementById('excelFileWaliKelas');
+      const statusEl = document.getElementById('statusExcelWaliKelas');
+      if (!fileInput.files.length) return alert('Pilih file Excel (.xlsx/.csv) terlebih dahulu.');
+
+      statusEl.style.color = '#0f766e';
+      statusEl.textContent = 'Membaca file Excel wali kelas...';
+
+      try {
+        const rows = await bacaFileExcel(fileInput.files[0]);
+        const payload = rows
+          .filter(r =>
+            String(r.kelas || r.KELAS || '').trim() &&
+            String(r.nama_walikelas || r.NAMA_WALIKELAS || r.nama || r.NAMA || '').trim() &&
+            String(r.username || r.USERNAME || '').trim() &&
+            String(r.password || r.PASSWORD || '').trim()
+          )
+          .map(r => ({
+            kelas: String(r.kelas || r.KELAS).trim(),
+            nama_walikelas: String(r.nama_walikelas || r.NAMA_WALIKELAS || r.nama || r.NAMA).trim(),
+            no_wa: String(r.no_wa || r.NO_WA || r.wa || r.WA || '').trim(),
+            username: String(r.username || r.USERNAME).trim(),
+            password: String(r.password || r.PASSWORD).trim()
+          }));
+
+        if (payload.length === 0) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Format kolom tidak sesuai template (wajib ada kelas, nama_walikelas, username, dan password).';
+          return;
+        }
+
+        const { error } = await db.from('wali_kelas').upsert(payload, { onConflict: 'kelas' });
+        if (error) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Gagal import Excel: ' + error.message;
+        } else {
+          statusEl.style.color = '#0f766e';
+          statusEl.textContent = `Berhasil mengimpor ${payload.length} data & akun wali kelas!`;
+          fileInput.value = '';
+          muatAdminWaliKelas();
+          muatDataMasterSiswa();
+        }
+      } catch (err) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'File Excel tidak valid: ' + err.message;
       }
     }
 

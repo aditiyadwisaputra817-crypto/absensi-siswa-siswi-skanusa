@@ -121,10 +121,18 @@
   <div class="container">
     <div class="header-school">
       <div>
+        <div style="margin-bottom:6px;">
+          <a href="./index.html" style="display:inline-block; background:rgba(255,255,255,0.18); color:#fff; text-decoration:none; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.35);">&larr; Menu Utama 3 Portal</a>
+        </div>
         <div class="school-title">PORTAL WALI KELAS</div>
         <div class="school-sub">SMK NU 1 Kedungpring • Monitoring Kelas, Presensi, Kedisiplinan & Rapor</div>
       </div>
-      <div style="font-size:12.5px; opacity:0.95;" id="tanggalHeader">-</div>
+      <div style="text-align:right;">
+        <div style="font-size:12.5px; opacity:0.95;" id="tanggalHeader">-</div>
+        <div style="margin-top:6px;">
+          <button type="button" id="btnHeaderKeluarWali" onclick="logoutWali()" style="display:none; background:#dc2626; color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">Keluar Portal</button>
+        </div>
+      </div>
     </div>
 
     <!-- LOGIN WALI KELAS -->
@@ -369,8 +377,11 @@
       waliAktif = null;
       document.getElementById('waliDashboardBox').style.display = 'none';
       document.getElementById('waliLoginBox').style.display = 'block';
+      const btnHeader = document.getElementById('btnHeaderKeluarWali');
+      if (btnHeader) btnHeader.style.display = 'none';
       document.getElementById('waliUsernameInput').value = '';
       document.getElementById('waliPasswordInput').value = '';
+      document.getElementById('waliLoginError').textContent = '';
     }
 
     function bukaSubWali(paneName, btn) {
@@ -384,6 +395,8 @@
       const kelas = waliAktif.kelas;
       document.getElementById('waliLoginBox').style.display = 'none';
       document.getElementById('waliDashboardBox').style.display = 'block';
+      const btnHeader = document.getElementById('btnHeaderKeluarWali');
+      if (btnHeader) btnHeader.style.display = 'inline-block';
 
       document.getElementById('waliNamaHeader').textContent = waliAktif.nama_walikelas;
       document.getElementById('waliSubHeader').textContent =

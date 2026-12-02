@@ -321,7 +321,7 @@
     </div>
     <div class="login-card" style="margin:0; max-width:100%;">
       <div style="text-align:center; margin-bottom:10px;">
-        <img src="https://gpubinlaxgalmrtijyyc.supabase.co/storage/v1/object/public/kartu-assets/logo-sekolah.png" alt="Logo Sekolah" style="width:58px; height:58px; object-fit:contain; margin:0 auto 8px auto; display:block;" onerror="this.style.display='none'">
+        <img src="https://gpubinlaxgalmrtijyyc.supabase.co/storage/v1/object/public/kartu-assets/logo-sekolah.png" alt="Logo Sekolah" style="width:66px; height:66px; object-fit:contain; margin:0 auto 10px auto; display:block; transform:rotate(0deg);" onerror="this.style.display='none'">
         <span style="display:inline-block; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:4px 12px; border-radius:999px; font-size:11.5px; font-weight:700;">PORTAL ADMIN TERKUNCI</span>
       </div>
       <h2 style="text-align:center; margin-bottom:6px;">Login Portal Admin</h2>
@@ -349,7 +349,7 @@
   <!-- HEADER & JAM WIB REAL-TIME -->
   <div class="header-wib">
     <div style="display:flex; align-items:center; gap:14px;">
-      <img src="https://gpubinlaxgalmrtijyyc.supabase.co/storage/v1/object/public/kartu-assets/logo-sekolah.png" alt="Logo SMK NU 1 Kedungpring" style="width:54px; height:54px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.18);" onerror="this.style.display='none'">
+      <img src="https://gpubinlaxgalmrtijyyc.supabase.co/storage/v1/object/public/kartu-assets/logo-sekolah.png" alt="Logo SMK NU 1 Kedungpring" style="width:62px; height:62px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,0.22); transform:rotate(0deg);" onerror="this.style.display='none'">
       <div>
         <div style="margin-bottom:6px;">
           <a href="./index.html" style="display:inline-block; background:rgba(255,255,255,0.18); color:#fff; text-decoration:none; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; border:1px solid rgba(255,255,255,0.35);">&larr; Menu Utama 3 Portal</a>
@@ -3115,6 +3115,13 @@
 
     // Inisialisasi Awal: Wajib cek sesi login admin sebelum menampilkan fitur
     cekSesiAdmin();
+
+    (function() {
+      const freshLogo = 'https://gpubinlaxgalmrtijyyc.supabase.co/storage/v1/object/public/kartu-assets/logo-sekolah.png?t=' + Date.now();
+      document.querySelectorAll('img[src*="logo-sekolah.png"]').forEach(img => {
+        img.src = freshLogo;
+      });
+    })();
   </script>
   <script>
     if ('serviceWorker' in navigator) {

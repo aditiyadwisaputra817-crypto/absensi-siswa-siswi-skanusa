@@ -111,6 +111,34 @@
     .badge-izin { background: #e0f2fe; color: #075985; }
     .badge-sakit { background: #f3e8ff; color: #6b21a8; }
     .badge-belum { background: #fee2e2; color: #991b1b; }
+
+    .hari-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .hari-btn {
+      padding: 7px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .hari-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .row-istirahat {
+      background: #f8fafc;
+      color: #64748b;
+      font-style: italic;
+    }
   </style>
 </head>
 <body>
@@ -216,12 +244,29 @@
       <!-- 2. JADWAL PELAJARAN -->
       <div id="p-pane-jadwal" class="p-pane">
         <div class="panel-box">
-          <h3 id="judulJadwalPortal">Jadwal Pelajaran Kelas</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 id="judulJadwalPortal" style="margin:0;">Jadwal Pelajaran Kelas</h3>
+            <span id="badgeHariAktif" style="font-size:12px; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:4px 10px; border-radius:999px; font-weight:700;"></span>
+          </div>
+
+          <div class="hari-tabs" id="containerTabHari">
+            <button type="button" class="hari-btn" data-hari="Senin" onclick="pilihHariJadwal('Senin')">Senin</button>
+            <button type="button" class="hari-btn" data-hari="Selasa" onclick="pilihHariJadwal('Selasa')">Selasa</button>
+            <button type="button" class="hari-btn" data-hari="Rabu" onclick="pilihHariJadwal('Rabu')">Rabu</button>
+            <button type="button" class="hari-btn" data-hari="Kamis" onclick="pilihHariJadwal('Kamis')">Kamis</button>
+            <button type="button" class="hari-btn" data-hari="Jumat" onclick="pilihHariJadwal('Jumat')">Jumat</button>
+            <button type="button" class="hari-btn" data-hari="Sabtu" onclick="pilihHariJadwal('Sabtu')">Sabtu</button>
+            <button type="button" class="hari-btn" data-hari="SEMUA" onclick="pilihHariJadwal('SEMUA')">Semua Hari</button>
+          </div>
+
           <div style="overflow-x:auto;">
             <table>
               <thead>
                 <tr>
-                  <th>Hari</th><th>Jam Ke / Waktu</th><th>Mata Pelajaran</th><th>Guru Pengampu</th>
+                  <th id="thKolomHari" style="display:none;">Hari</th>
+                  <th>Jam Ke / Waktu</th>
+                  <th>Mata Pelajaran</th>
+                  <th>Guru Pengampu</th>
                 </tr>
               </thead>
               <tbody id="tabelJadwalPortal">
@@ -320,6 +365,7 @@
 
     let siswaPortalAktif = null;
     let dataRaporPortalSemua = [];
+    let semuaJadwalPortal = [];
 
     document.getElementById('tanggalHeader').textContent = new Date().toLocaleDateString('id-ID', {
       timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
@@ -466,24 +512,17 @@
         </tr>
       `).join('');
 
-      // 2. Jadwal Pelajaran
+      // 2. Jadwal Pelajaran (Otomatis sesuai hari ini WIB + Filter Per Hari)
       document.getElementById('judulJadwalPortal').textContent = `Jadwal Pelajaran Kelas ${s.kelas}`;
       const { data: jadwal } = await db.from('jadwal_pelajaran').select('*').eq('kelas', s.kelas);
       const urutanHari = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6 };
-      const jadwalSorted = (jadwal || []).sort((a, b) => (urutanHari[a.hari] || 9) - (urutanHari[b.hari] || 9));
-      const tbodyJadwal = document.getElementById('tabelJadwalPortal');
-      if (jadwalSorted.length === 0) {
-        tbodyJadwal.innerHTML = '<tr><td colspan="4" style="color:#64748b;">Jadwal pelajaran untuk kelas ini belum diunggah.</td></tr>';
-      } else {
-        tbodyJadwal.innerHTML = jadwalSorted.map(j => `
-          <tr>
-            <td><strong>${j.hari}</strong></td>
-            <td>${j.jam_ke}</td>
-            <td><strong>${j.mata_pelajaran}</strong></td>
-            <td>${j.guru_pengampu || '-'}</td>
-          </tr>
-        `).join('');
-      }
+      semuaJadwalPortal = (jadwal || []).sort((a, b) => {
+        const hA = urutanHari[a.hari] || 99;
+        const hB = urutanHari[b.hari] || 99;
+        if (hA !== hB) return hA - hB;
+        return String(a.jam_ke || '').localeCompare(String(b.jam_ke || ''), undefined, { numeric: true });
+      });
+      pilihHariJadwal(dapatkanNamaHariWIB());
 
       // 3. Rekap Absen Pribadi
       const { data: absenList } = await db
@@ -576,6 +615,53 @@
         selSem.innerHTML = semSet.map(sem => `<option value="${sem}">${sem}</option>`).join('');
       }
       renderRaporPortal();
+    }
+
+    function dapatkanNamaHariWIB() {
+      const daftarHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const nowWib = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const namaHari = daftarHari[nowWib.getDay()];
+      return namaHari === 'Minggu' ? 'Senin' : namaHari;
+    }
+
+    function pilihHariJadwal(hari) {
+      document.querySelectorAll('#containerTabHari .hari-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.hari === hari);
+      });
+
+      const badge = document.getElementById('badgeHariAktif');
+      const thHari = document.getElementById('thKolomHari');
+      const tbody = document.getElementById('tabelJadwalPortal');
+
+      badge.textContent = hari === 'SEMUA' ? 'Semua Hari (Senin - Sabtu)' : `Jadwal Hari ${hari}`;
+      thHari.style.display = hari === 'SEMUA' ? 'table-cell' : 'none';
+
+      if (semuaJadwalPortal.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b;">Jadwal pelajaran untuk kelas ini belum diunggah.</td></tr>';
+        return;
+      }
+
+      const filtered = hari === 'SEMUA'
+        ? semuaJadwalPortal
+        : semuaJadwalPortal.filter(j => String(j.hari || '').trim().toLowerCase() === hari.toLowerCase());
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b;">Tidak ada jadwal pelajaran untuk hari <strong>${hari}</strong>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(j => {
+        const mapelUpper = String(j.mata_pelajaran || '').toUpperCase();
+        const isJeda = mapelUpper.includes('ISTIRAHAT') || mapelUpper.includes('SHOLAT') || mapelUpper.includes('UPACARA');
+        return `
+          <tr class="${isJeda ? 'row-istirahat' : ''}">
+            ${hari === 'SEMUA' ? `<td><strong>${j.hari}</strong></td>` : ''}
+            <td style="white-space:nowrap;">${j.jam_ke || '-'}</td>
+            <td><strong>${j.mata_pelajaran || '-'}</strong></td>
+            <td>${j.guru_pengampu || '-'}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function renderRaporPortal() {

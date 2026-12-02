@@ -515,10 +515,10 @@
       // 2. Jadwal Pelajaran (Otomatis sesuai hari ini WIB + Filter Per Hari)
       document.getElementById('judulJadwalPortal').textContent = `Jadwal Pelajaran Kelas ${s.kelas}`;
       const { data: jadwal } = await db.from('jadwal_pelajaran').select('*').eq('kelas', s.kelas);
-      const urutanHari = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6 };
+      const urutanHari = { senin: 1, selasa: 2, rabu: 3, kamis: 4, jumat: 5, sabtu: 6 };
       semuaJadwalPortal = (jadwal || []).sort((a, b) => {
-        const hA = urutanHari[a.hari] || 99;
-        const hB = urutanHari[b.hari] || 99;
+        const hA = urutanHari[normalisasiHari(a.hari)] || 99;
+        const hB = urutanHari[normalisasiHari(b.hari)] || 99;
         if (hA !== hB) return hA - hB;
         return String(a.jam_ke || '').localeCompare(String(b.jam_ke || ''), undefined, { numeric: true });
       });
@@ -624,6 +624,10 @@
       return namaHari === 'Minggu' ? 'Senin' : namaHari;
     }
 
+    function normalisasiHari(teks) {
+      return String(teks || '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+    }
+
     function pilihHariJadwal(hari) {
       document.querySelectorAll('#containerTabHari .hari-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.hari === hari);
@@ -641,9 +645,10 @@
         return;
       }
 
+      const targetHari = normalisasiHari(hari);
       const filtered = hari === 'SEMUA'
         ? semuaJadwalPortal
-        : semuaJadwalPortal.filter(j => String(j.hari || '').trim().toLowerCase() === hari.toLowerCase());
+        : semuaJadwalPortal.filter(j => normalisasiHari(j.hari) === targetHari);
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b;">Tidak ada jadwal pelajaran untuk hari <strong>${hari}</strong>.</td></tr>`;
@@ -652,7 +657,7 @@
 
       tbody.innerHTML = filtered.map(j => {
         const mapelUpper = String(j.mata_pelajaran || '').toUpperCase();
-        const isJeda = mapelUpper.includes('ISTIRAHAT') || mapelUpper.includes('SHOLAT') || mapelUpper.includes('UPACARA');
+        const isJeda = mapelUpper.includes('ISTIRAHAT') || mapelUpper.includes('SHOLAT') || mapelUpper.includes('UPACARA') || mapelUpper.includes('PULANG');
         return `
           <tr class="${isJeda ? 'row-istirahat' : ''}">
             ${hari === 'SEMUA' ? `<td><strong>${j.hari}</strong></td>` : ''}

@@ -6,25 +6,21 @@ define('WABLAS_DOMAIN', 'https://jkt.wablas.com'); // Sesuai badge "Server jkt" 
 define('WABLAS_TOKEN', 'b8Ic5aStI8PHJOD1WsXfoMvaxp8HFoaeQ9KeLxkrDTTK3ViVsPQySSo'); // Jika pakai Secret Key, formatnya: TOKEN.SECRET_KEY
 
 function kirimWablas($nomorTujuan, $pesan) {
-    // Pastikan format nomor 628xxx
     $hp = preg_replace('/[^0-9]/', '', $nomorTujuan);
     if (substr($hp, 0, 1) === '0') {
         $hp = '62' . substr($hp, 1);
+    } elseif (substr($hp, 0, 1) === '8') {
+        $hp = '62' . $hp;
     }
+
+    $url = WABLAS_DOMAIN . '/api/send-message?token=' . urlencode(WABLAS_TOKEN) 
+         . '&phone=' . urlencode($hp) 
+         . '&message=' . urlencode($pesan);
 
     $curl = curl_init();
     curl_setopt_array($curl, [
-        CURLOPT_URL => WABLAS_DOMAIN . '/api/send-message',
+        CURLOPT_URL => $url,
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CUSTOMREQUEST => 'POST',
-        CURLOPT_POSTFIELDS => http_build_query([
-            'phone' => $hp,
-            'message' => $pesan,
-        ]),
-        CURLOPT_HTTPHEADER => [
-            'Authorization: ' . WABLAS_TOKEN,
-            'Content-Type: application/x-www-form-urlencoded'
-        ],
         CURLOPT_SSL_VERIFYHOST => 0,
         CURLOPT_SSL_VERIFYPEER => 0,
     ]);

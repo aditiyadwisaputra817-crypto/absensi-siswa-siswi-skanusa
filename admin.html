@@ -378,6 +378,17 @@
         <button type="button" class="mode-btn" id="btnModePulang" onclick="setModeScan('PULANG')">Absen Pulang</button>
       </div>
 
+      <div style="background:#ecfdf5; border:1.5px solid #6ee7b7; border-radius:10px; padding:11px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div style="font-size:13px;">
+          <strong style="color:#065f46;">🚀 Auto-Blast WA Wali Murid Real-Time</strong>
+          <div id="infoAutoBlastScan" style="font-size:11.5px; color:#047857;">Otomatis kirim WA ke wali murid begitu QR terbaca</div>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; font-size:13px; color:#065f46; background:#fff; padding:6px 12px; border-radius:8px; border:1px solid #a7f3d0;">
+          <input type="checkbox" id="toggleAutoBlastScan" onchange="simpanToggleAutoBlast(this.checked)" style="width:16px; height:16px; accent-color:#059669;">
+          <span id="labelToggleAutoBlast">AKTIF</span>
+        </label>
+      </div>
+
       <div class="scanner-hw-box">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
           <span><span class="pulse-dot"></span><strong>Mesin Scanner QR Siap</strong> (USB / Bluetooth)</span>
@@ -1246,6 +1257,34 @@
       const cfgWablas = getKonfigWablas();
       document.getElementById('cfgWablasDomain').value = cfgWablas.domain;
       document.getElementById('cfgWablasToken').value = cfgWablas.token;
+
+      const autoBlastSaved = localStorage.getItem('autoBlastScanAktif');
+      const isAutoBlast = autoBlastSaved === null ? true : autoBlastSaved === 'true';
+      const cbAuto = document.getElementById('toggleAutoBlastScan');
+      if (cbAuto) {
+        cbAuto.checked = isAutoBlast;
+        perbaruiTampilanToggleAutoBlast(isAutoBlast);
+      }
+    }
+
+    function simpanToggleAutoBlast(aktif) {
+      localStorage.setItem('autoBlastScanAktif', aktif ? 'true' : 'false');
+      perbaruiTampilanToggleAutoBlast(aktif);
+    }
+
+    function perbaruiTampilanToggleAutoBlast(aktif) {
+      const lbl = document.getElementById('labelToggleAutoBlast');
+      const info = document.getElementById('infoAutoBlastScan');
+      if (!lbl || !info) return;
+      if (aktif) {
+        lbl.textContent = 'AKTIF';
+        lbl.style.color = '#059669';
+        info.textContent = 'Otomatis kirim WA ke wali murid di latar belakang saat scan';
+      } else {
+        lbl.textContent = 'NONAKTIF';
+        lbl.style.color = '#64748b';
+        info.textContent = 'Mode manual (klik tombol kirim WA setelah scan)';
+      }
     }
     initFilterPeriode();
 
@@ -1584,25 +1623,40 @@
         const waClean = normalisasiNomorWa(waOpt.nomor);
         if (waClean) {
           const wrapBtn = document.createElement('div');
-          wrapBtn.style.cssText = 'display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;';
+          wrapBtn.style.cssText = 'display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:8px;';
+
+          const autoStatusBadge = document.createElement('span');
+          autoStatusBadge.style.cssText = 'font-size:12px; font-weight:700; padding:5px 10px; border-radius:6px;';
 
           const btnAuto = document.createElement('button');
           btnAuto.type = 'button';
           btnAuto.className = 'wa-btn';
           btnAuto.style.background = '#059669';
-          btnAuto.textContent = '🚀 Kirim Otomatis (Wablas)';
-          btnAuto.onclick = async () => {
+          btnAuto.textContent = '🚀 Kirim Ulang (Wablas)';
+
+          const jalankanKirimAuto = async (isBackground) => {
             btnAuto.disabled = true;
             btnAuto.textContent = 'Mengirim...';
+            autoStatusBadge.style.background = '#e0f2fe';
+            autoStatusBadge.style.color = '#0369a1';
+            autoStatusBadge.textContent = `⏳ Auto-Blast mengirim WA ke ${waOpt.nomor}...`;
             try {
               await kirimPesanViaWablas(waClean, waOpt.pesan);
               btnAuto.textContent = '✅ Terkirim!';
+              autoStatusBadge.style.background = '#dcfce7';
+              autoStatusBadge.style.color = '#166534';
+              autoStatusBadge.textContent = `✅ WA Otomatis terkirim ke wali (${waOpt.nomor})`;
             } catch (e) {
-              alert(e.message);
               btnAuto.disabled = false;
-              btnAuto.textContent = '🚀 Kirim Otomatis (Wablas)';
+              btnAuto.textContent = '🚀 Coba Kirim Ulang';
+              autoStatusBadge.style.background = '#fee2e2';
+              autoStatusBadge.style.color = '#991b1b';
+              autoStatusBadge.textContent = `⚠️ Auto-Blast gagal: ${e.message}`;
+              if (!isBackground) alert(e.message);
             }
           };
+
+          btnAuto.onclick = () => jalankanKirimAuto(false);
 
           const link = document.createElement('a');
           link.href = `https://wa.me/${waClean}?text=${encodeURIComponent(waOpt.pesan)}`;
@@ -1611,9 +1665,26 @@
           link.className = 'wa-btn';
           link.textContent = waOpt.label || 'WA Manual';
 
-          wrapBtn.appendChild(btnAuto);
-          wrapBtn.appendChild(link);
-          box.appendChild(wrapBtn);
+          const cbAuto = document.getElementById('toggleAutoBlastScan');
+          const cfg = getKonfigWablas();
+          if (cbAuto && cbAuto.checked && cfg.token) {
+            wrapBtn.appendChild(autoStatusBadge);
+            wrapBtn.appendChild(btnAuto);
+            wrapBtn.appendChild(link);
+            box.appendChild(wrapBtn);
+            jalankanKirimAuto(true);
+          } else {
+            if (cbAuto && cbAuto.checked && !cfg.token) {
+              autoStatusBadge.style.background = '#fef9c3';
+              autoStatusBadge.style.color = '#854d0e';
+              autoStatusBadge.textContent = '⚠️ Token Wablas belum diisi di Admin Panel';
+              wrapBtn.appendChild(autoStatusBadge);
+            }
+            btnAuto.textContent = '🚀 Kirim Otomatis (Wablas)';
+            wrapBtn.appendChild(btnAuto);
+            wrapBtn.appendChild(link);
+            box.appendChild(wrapBtn);
+          }
         }
       }
     }

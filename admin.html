@@ -1123,15 +1123,50 @@
       if (!cfg.token) {
         throw new Error('Token Wablas belum diatur. Silakan isi di tab Admin Panel -> 2. Data Wali Kelas & Wablas.');
       }
-
-      const hp = normalisasiNomorWa(nomorTujuan);
-      if (!hp) {
-        throw new Error('Nomor WhatsApp tujuan kosong/tidak valid.');
+      if (!cfg.token.includes('.')) {
+        throw new Error('Format Token Wablas salah! Wajib menggabungkan Token dan Secret Key dengan tanda titik, contoh: TOKEN_ANDA.SECRET_KEY_ANDA');
       }
 
-      const url = `${cfg.domain}/api/send-message?token=${encodeURIComponent(cfg.token)}&phone=${encodeURIComponent(hp)}&message=${encodeURIComponent(isiPesan)}`;
-      await fetch(url, { mode: 'no-cors' });
-      return true;
+      const hp = normalisasiNomorWa(nomorTujuan);
+      if (!hp || hp.length < 10) {
+        throw new Error(`Nomor WhatsApp tujuan tidak valid: "${nomorTujuan}"`);
+      }
+
+      const endpoint = `${cfg.domain}/api/v2/send-message`;
+      const payload = {
+        data: [
+          {
+            phone: hp,
+            message: isiPesan,
+            isGroup: false
+          }
+        ]
+      };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Authorization': cfg.token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const hasil = await res.json();
+        if (!res.ok || hasil.status === false) {
+          throw new Error(hasil.message || 'Server Wablas menolak pengiriman pesan.');
+        }
+        return true;
+      } catch (err) {
+        // Fallback jika browser memblokir CORS pada respon POST
+        if (err.name === 'TypeError') {
+          const fallbackUrl = `${cfg.domain}/api/send-message?token=${encodeURIComponent(cfg.token)}&phone=${encodeURIComponent(hp)}&message=${encodeURIComponent(isiPesan)}`;
+          await fetch(fallbackUrl, { mode: 'no-cors' });
+          return true;
+        }
+        throw err;
+      }
     }
 
     let tabAktif = 'scan';

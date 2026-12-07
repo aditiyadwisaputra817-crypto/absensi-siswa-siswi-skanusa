@@ -655,6 +655,10 @@
             </div>
             <button type="button" class="btn" style="background:#059669;" onclick="simpanKonfigWablas()">Simpan Kunci Wablas</button>
           </div>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="tesWaTujuan" placeholder="Nomor WA Tujuan Tes (Contoh: 081234567890)" style="flex:1; min-width:220px;">
+            <button type="button" class="btn" id="btnTesWaWablas" style="background:#0284c7;" onclick="tesKirimWablasAdmin()">🧪 Tes Kirim 1 Pesan</button>
+          </div>
           <p id="statusKonfigWablas" style="font-size:12.5px; margin-top:8px; font-weight:600; color:#059669;"></p>
         </div>
 
@@ -1121,7 +1125,7 @@
     async function kirimPesanViaWablas(nomorTujuan, isiPesan) {
       const cfg = getKonfigWablas();
       if (!cfg.token) {
-        throw new Error('Token Wablas belum diatur. Silakan isi di tab Admin Panel -> 2. Data Wali Kelas & Wablas.');
+        throw new Error('Token Wablas belum diatur. Silakan isi di Admin Panel -> 2. Data Wali Kelas & Wablas.');
       }
       if (!cfg.token.includes('.')) {
         throw new Error('Format Token Wablas salah! Wajib menggabungkan Token dan Secret Key dengan tanda titik, contoh: TOKEN_ANDA.SECRET_KEY_ANDA');
@@ -1132,40 +1136,53 @@
         throw new Error(`Nomor WhatsApp tujuan tidak valid: "${nomorTujuan}"`);
       }
 
-      const endpoint = `${cfg.domain}/api/v2/send-message`;
-      const payload = {
-        data: [
-          {
-            phone: hp,
-            message: isiPesan,
-            isGroup: false
-          }
-        ]
-      };
+      const { data, error } = await db.functions.invoke('kirim-wablas', {
+        body: {
+          domain: cfg.domain,
+          token: cfg.token,
+          phone: hp,
+          message: isiPesan
+        }
+      });
+
+      if (error) {
+        throw new Error('Gagal terhubung ke Supabase Edge Function (kirim-wablas): ' + error.message);
+      }
+      if (data && data.status === false) {
+        throw new Error('Ditolak Server Wablas: ' + (data.message || JSON.stringify(data)));
+      }
+      return true;
+    }
+
+    async function tesKirimWablasAdmin() {
+      const noTujuan = document.getElementById('tesWaTujuan').value.trim();
+      const statusEl = document.getElementById('statusKonfigWablas');
+      const btn = document.getElementById('btnTesWaWablas');
+
+      if (!noTujuan) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'Masukkan nomor WhatsApp tujuan tes terlebih dahulu!';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Mengirim Tes...';
+      statusEl.style.color = '#0284c7';
+      statusEl.textContent = 'Menghubungi server Supabase & Wablas...';
 
       try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Authorization': cfg.token,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const hasil = await res.json();
-        if (!res.ok || hasil.status === false) {
-          throw new Error(hasil.message || 'Server Wablas menolak pengiriman pesan.');
-        }
-        return true;
+        await kirimPesanViaWablas(
+          noTujuan,
+          '✅ *TES KONEKSI BERHASIL*\nSistem Presensi Digital *SMK NU 1 Kedungpring* telah terhubung dengan Wablas Gateway.'
+        );
+        statusEl.style.color = '#059669';
+        statusEl.textContent = '✅ BERHASIL! Pesan tes terkirim ke ' + noTujuan + '. Silakan cek WhatsApp tujuan.';
       } catch (err) {
-        // Fallback jika browser memblokir CORS pada respon POST
-        if (err.name === 'TypeError') {
-          const fallbackUrl = `${cfg.domain}/api/send-message?token=${encodeURIComponent(cfg.token)}&phone=${encodeURIComponent(hp)}&message=${encodeURIComponent(isiPesan)}`;
-          await fetch(fallbackUrl, { mode: 'no-cors' });
-          return true;
-        }
-        throw err;
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = '❌ GAGAL: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧪 Tes Kirim 1 Pesan';
       }
     }
 

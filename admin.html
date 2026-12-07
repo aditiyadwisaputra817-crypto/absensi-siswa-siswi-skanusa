@@ -121,6 +121,63 @@
       padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px;
     }
 
+    /* MODE LAYAR PENUH KIOSK */
+    body.kiosk-mode {
+      padding: 10px;
+      background: #0f172a;
+    }
+    body.kiosk-mode .nav-tabs,
+    body.kiosk-mode .header-wib .clock-box button,
+    body.kiosk-mode .header-wib a,
+    body.kiosk-mode #headerAdminBadge {
+      display: none !important;
+    }
+    body.kiosk-mode .header-wib {
+      max-width: 100%;
+      margin-bottom: 12px;
+      padding: 12px 20px;
+    }
+    body.kiosk-mode #tab-scan {
+      max-width: 100%;
+    }
+    body.kiosk-mode #tab-scan .scan-wrapper {
+      max-width: 780px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+    body.kiosk-mode #judulScan {
+      font-size: 26px;
+    }
+    body.kiosk-mode .status-box {
+      font-size: 18px;
+      padding: 18px;
+    }
+    .kiosk-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .btn-kiosk {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-kiosk.active {
+      background: #dc2626;
+    }
+
     /* TAB 2: REKAP MULTI-PERIODE */
     .period-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
     .period-btn {
@@ -373,6 +430,16 @@
   <!-- TAB 1: SCAN PRESENSI -->
   <div id="tab-scan" class="section active">
     <div class="panel-box scan-wrapper">
+      <div class="kiosk-bar">
+        <button type="button" class="btn-kiosk" id="btnToggleKiosk" onclick="toggleModeKiosk()">🖥️ Mode Layar Penuh Kiosk</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; font-weight:700; color:#0f172a; background:#fff; padding:6px 11px; border-radius:8px; border:1px solid #cbd5e1;">
+            <input type="checkbox" id="toggleSuaraNama" checked onchange="simpanToggleSuara(this.checked)" style="width:16px; height:16px; accent-color:#0f766e;">
+            <span>🔊 Suara Nama Siswa</span>
+          </label>
+          <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="ucapkanTeks('Tes suara sistem presensi SMK NU 1 Kedungpring')" title="Uji Suara Speaker">Tes</button>
+        </div>
+      </div>
       <h2 id="judulScan" style="text-align:center;">Scan Absen Masuk</h2>
 
       <div class="mode-switch">
@@ -1315,6 +1382,102 @@
       document.getElementById('inputNis').focus();
     }
 
+    // =========================================================================
+    // MODE LAYAR PENUH KIOSK & SUARA NAMA SISWA (TEXT-TO-SPEECH)
+    // =========================================================================
+    function simpanToggleSuara(aktif) {
+      localStorage.setItem('suaraNamaAktif', aktif ? 'true' : 'false');
+    }
+
+    (function initSuaraPref() {
+      const saved = localStorage.getItem('suaraNamaAktif');
+      const cb = document.getElementById('toggleSuaraNama');
+      if (cb && saved !== null) cb.checked = saved === 'true';
+    })();
+
+    function formatNamaUntukSuara(nama) {
+      if (!nama) return '';
+      return String(nama)
+        .toLowerCase()
+        .replace(/\bmuh\.?\b/g, 'muhammad')
+        .replace(/\bmoch\.?\b/g, 'mochammad')
+        .replace(/\bm\.?\b/g, 'muhammad')
+        .replace(/\babd\.?\b/g, 'abdul')
+        .replace(/\bahr\.?\b/g, 'ahmad')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function ucapkanTeks(teks) {
+      const cb = document.getElementById('toggleSuaraNama');
+      if (cb && !cb.checked) return;
+      if (!('speechSynthesis' in window)) return;
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(teks);
+        utter.lang = 'id-ID';
+        utter.rate = 0.98;
+        utter.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const indoVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id'));
+        if (indoVoice) utter.voice = indoVoice;
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    }
+
+    async function toggleModeKiosk() {
+      const isKiosk = document.body.classList.contains('kiosk-mode');
+      const btn = document.getElementById('btnToggleKiosk');
+
+      if (!isKiosk) {
+        document.body.classList.add('kiosk-mode');
+        btn.classList.add('active');
+        btn.textContent = '❌ Keluar Mode Kiosk (ESC)';
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          }
+        } catch (e) {}
+        ucapkanTeks('Mode kiosk aktif');
+        document.getElementById('inputNis').focus();
+      } else {
+        keluarModeKiosk();
+      }
+    }
+
+    function keluarModeKiosk() {
+      document.body.classList.remove('kiosk-mode');
+      const btn = document.getElementById('btnToggleKiosk');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.textContent = '🖥️ Mode Layar Penuh Kiosk';
+      }
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('kiosk-mode')) {
+        keluarModeKiosk();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('kiosk-mode')) {
+        keluarModeKiosk();
+      }
+    });
+
     function bunyiBeep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1490,6 +1653,7 @@
 
         if (errSiswa || !siswa) {
           tampilkanStatus(`Kode "${kode}" tidak ditemukan di database!`, 'error');
+          ucapkanTeks('Kartu tidak terdaftar');
           return;
         }
 
@@ -1510,6 +1674,7 @@
           if (errPresensi) {
             if (errPresensi.code === '23505') {
               tampilkanStatus(`${siswa.nama} (${siswa.kelas}) sudah absen masuk hari ini.`, 'warning');
+              ucapkanTeks(`${formatNamaUntukSuara(siswa.nama)}, sudah absen masuk`);
             } else {
               tampilkanStatus('Gagal menyimpan: ' + errPresensi.message, 'error');
             }
@@ -1542,6 +1707,10 @@
               }
             }
             bunyiBeep();
+            const ucapanMasuk = statusKehadiran === 'Terlambat'
+              ? `Terima kasih ${formatNamaUntukSuara(siswa.nama)}, tercatat terlambat`
+              : `Selamat datang ${formatNamaUntukSuara(siswa.nama)}, hadir tepat waktu`;
+            ucapkanTeks(ucapanMasuk);
             const pesanWaScan = buatTeksNotifScanWali(siswa, 'MASUK', statusKehadiran, wib.tanggalTeks, wib.jam24.slice(0, 5));
             const labelStatusScan = statusKehadiran === 'Terlambat' ? '⚠️ TERLAMBAT' : '✅ HADIR TEPAT WAKTU';
             tampilkanStatus(
@@ -1578,6 +1747,7 @@
             tampilkanStatus('Gagal mencatat pulang: ' + errPulang.message, 'error');
           } else {
             bunyiBeep();
+            ucapkanTeks(`Hati-hati di jalan ${formatNamaUntukSuara(siswa.nama)}, selamat pulang`);
             const pesanWaPulang = buatTeksNotifScanWali(siswa, 'PULANG', 'Pulang', wib.tanggalTeks, wib.jam24.slice(0, 5));
             tampilkanStatus(
               `🏠 PULANG: ${siswa.nama} (${siswa.kelas}) tercatat pulang pukul ${wib.jam24.slice(0, 5)} WIB.`,
@@ -1889,7 +2059,7 @@
             return `<div class="absent-chip" style="display:inline-flex; align-items:center; gap:6px;">
               <span>❌ <strong>${s.nama}</strong> (${s.kelas})</span>
               ${hasWa ? `<button type="button" onclick="kirimWaWaliMuridOtomatis('${escNis}', this)" style="background:#059669; color:#fff; border:none; border-radius:5px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;" title="Kirim Otomatis via Wablas ke ${s.wa_wali}">🚀 Auto</button>` : ''}
-              <button type="button" onclick="kirimWaWaliMurid('${escNis}')" style="background:${hasWa ? '#16a34a' : '#64748b'}; color:#fff; border:none; border-radius:5px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;" title="${hasWa ? 'Buka WhatsApp manual ke ' + s.wa_wali : 'No. WA wali belum diisi'}">WA</button>
+              <a href="${buatUrlWaWali(s, formatTanggalIndo(document.getElementById('filterHarian').value))}" target="_blank" rel="noopener noreferrer" style="background:${hasWa ? '#16a34a' : '#64748b'}; color:#fff; text-decoration:none; border-radius:5px; padding:2px 7px; font-size:11px; font-weight:600;" title="${hasWa ? 'Chat WA ke ' + s.wa_wali : 'Chat WA Manual (pilih kontak)'}">Chat WA</a>
             </div>`;
           }).join('');
         }
@@ -1931,7 +2101,7 @@
               <td>
                 <div style="display:flex; gap:4px; flex-wrap:wrap;">
                   ${waClean ? `<button type="button" class="wa-btn" style="background:#059669;" onclick="kirimWaWaliMuridOtomatis('${escNis}', this)" title="Kirim Otomatis via Wablas ke ${r.wa_wali}">🚀 Auto</button>` : ''}
-                  <button type="button" class="wa-btn" style="background:${btnColor};" onclick="kirimWaWaliMurid('${escNis}')" title="${waClean ? 'Wali: ' + (r.nama_wali || '-') + ' (' + r.wa_wali + ')' : 'Nomor WA wali murid belum diisi'}">${labelBtn}</button>
+                  <a href="${buatUrlWaWali(r, formatTanggalIndo(document.getElementById('filterHarian').value))}" target="_blank" rel="noopener noreferrer" class="wa-btn" style="background:${waClean ? '#16a34a' : '#64748b'};" title="${waClean ? 'Chat Wali: ' + (r.nama_wali || '-') + ' (' + r.wa_wali + ')' : 'Buka WA untuk pilih kontak wali'}">${waClean ? 'Chat WA' : 'WA Manual'}</a>
                 </div>
               </td>
             </tr>
@@ -2060,25 +2230,26 @@
       }
     }
 
-    function kirimWaWaliMurid(nis) {
-      const r = dataRekapTerolah.find(item => String(item.nis) === String(nis));
-      if (!r) return alert('Data siswa tidak ditemukan.');
-
-      const tglIso = document.getElementById('filterHarian').value;
-      const tanggalIndo = formatTanggalIndo(tglIso);
+    function buatUrlWaWali(r, tanggalIndo) {
       const pesan = buatPesanWaWaliMurid(r, tanggalIndo);
       const waClean = normalisasiNomorWa(r.wa_wali);
+      return waClean
+        ? `https://wa.me/${waClean}?text=${encodeURIComponent(pesan)}`
+        : `https://wa.me/?text=${encodeURIComponent(pesan)}`;
+    }
 
-      if (waClean) {
-        window.open(`https://wa.me/${waClean}?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
-      } else {
-        const lanjut = confirm(
-          `Nomor WhatsApp wali murid untuk ${r.nama} belum diisi di Admin Panel.\n\nKlik OK untuk membuka WhatsApp dan memilih kontak secara manual, atau Batal untuk mengisi nomor WA di Admin Panel terlebih dahulu.`
-        );
-        if (lanjut) {
-          window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank', 'noopener');
-        }
-      }
+    function kirimWaWaliMurid(nis) {
+      const r = dataRekapTerolah.find(item => String(item.nis) === String(nis));
+      if (!r) return;
+      const tglIso = document.getElementById('filterHarian').value;
+      const url = buatUrlWaWali(r, formatTanggalIndo(tglIso));
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
 
     function buatDataRekapKelasWa(namaKelas, tglIso) {

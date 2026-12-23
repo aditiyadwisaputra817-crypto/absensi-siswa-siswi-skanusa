@@ -438,10 +438,11 @@
       errBox.textContent = '';
 
       const kodeBersih = nisn.replace(/\s+/g, '');
+      const kodeAman = kodeBersih.replace(/[^a-zA-Z0-9_-]/g, '');
       const { data: daftarSiswa, error } = await db
         .from('siswa')
         .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali')
-        .or(`nisn.eq.${kodeBersih},nis.eq.${kodeBersih}`);
+        .or(`nisn.eq.${kodeAman},nis.eq.${kodeAman}`);
 
       btn.disabled = false;
       btn.textContent = 'Buka Data Siswa';
@@ -519,13 +520,17 @@
       document.getElementById('pInfoNisNisn').textContent = `${s.nis} / ${s.nisn}`;
       document.getElementById('pInfoTtl').textContent = s.ttl || '-';
 
-      const { data: wk } = await db.from('wali_kelas').select('*').eq('kelas', s.kelas).maybeSingle();
+      const { data: wk } = await db
+        .from('wali_kelas')
+        .select('nama_walikelas, no_wa')
+        .eq('kelas', s.kelas)
+        .maybeSingle();
       document.getElementById('pInfoWaliKelas').textContent = wk ? wk.nama_walikelas : 'Belum diatur admin';
       document.getElementById('pInfoWaWaliKelas').innerHTML = (wk && wk.no_wa) ? formatLinkWa(wk.no_wa) : '-';
 
       const { data: temanSekelas } = await db
         .from('siswa')
-        .select('id, nis, nama, nama_wali, wa_wali')
+        .select('id, nis, nama')
         .eq('kelas', s.kelas)
         .order('nama');
 
@@ -576,19 +581,23 @@
       if (logs.length === 0) {
         tbodyAbsen.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Belum ada riwayat presensi tercatat.</td></tr>';
       } else {
+        const allowedBadge = new Set(['badge-hadir', 'badge-terlambat', 'badge-izin', 'badge-sakit']);
         tbodyAbsen.innerHTML = logs.map((l, idx) => {
           const isIS = l.status === 'Izin' || l.status === 'Sakit';
           let badgeClass = 'badge-hadir';
           if (l.status === 'Terlambat') badgeClass = 'badge-terlambat';
           if (l.status === 'Izin') badgeClass = 'badge-izin';
           if (l.status === 'Sakit') badgeClass = 'badge-sakit';
+          if (!allowedBadge.has(badgeClass)) badgeClass = 'badge-hadir';
+          const jamMasuk = (!isIS && l.waktu_masuk) ? `${escapeHtml(l.waktu_masuk.slice(0, 5))} WIB` : '-';
+          const jamPulang = (!isIS && l.waktu_pulang) ? `${escapeHtml(l.waktu_pulang.slice(0, 5))} WIB` : '-';
           return `
             <tr>
               <td>${idx + 1}</td>
-              <td>${l.tanggal}</td>
-              <td>${(!isIS && l.waktu_masuk) ? l.waktu_masuk.slice(0, 5) + ' WIB' : '-'}</td>
-              <td>${(!isIS && l.waktu_pulang) ? l.waktu_pulang.slice(0, 5) + ' WIB' : '-'}</td>
-              <td><span class="badge ${badgeClass}">${l.status}</span></td>
+              <td>${escapeHtml(l.tanggal)}</td>
+              <td>${jamMasuk}</td>
+              <td>${jamPulang}</td>
+              <td><span class="badge ${badgeClass}">${escapeHtml(l.status)}</span></td>
             </tr>
           `;
         }).join('');
@@ -623,10 +632,10 @@
         tbodyPoin.innerHTML = pLogs.map((p, idx) => `
           <tr>
             <td>${idx + 1}</td>
-            <td>${p.tanggal}</td>
-            <td><strong>${p.jenis_pelanggaran}</strong></td>
-            <td><span class="badge badge-belum">+${p.poin}</span></td>
-            <td>${p.keterangan || '-'}</td>
+            <td>${escapeHtml(p.tanggal)}</td>
+            <td><strong>${escapeHtml(p.jenis_pelanggaran)}</strong></td>
+            <td><span class="badge badge-belum">+${escapeHtml(p.poin)}</span></td>
+            <td>${escapeHtml(p.keterangan || '-')}</td>
           </tr>
         `).join('');
       }
@@ -639,7 +648,7 @@
       if (semSet.length === 0) {
         selSem.innerHTML = '<option value="">Belum ada data semester</option>';
       } else {
-        selSem.innerHTML = semSet.map(sem => `<option value="${sem}">${sem}</option>`).join('');
+        selSem.innerHTML = semSet.map(sem => `<option value="${escapeHtml(sem)}">${escapeHtml(sem)}</option>`).join('');
       }
       renderRaporPortal();
     }
@@ -678,7 +687,7 @@
         : semuaJadwalPortal.filter(j => normalisasiHari(j.hari) === targetHari);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b;">Tidak ada jadwal pelajaran untuk hari <strong>${hari}</strong>.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b;">Tidak ada jadwal pelajaran untuk hari <strong>${escapeHtml(hari)}</strong>.</td></tr>`;
         return;
       }
 
@@ -687,10 +696,10 @@
         const isJeda = mapelUpper.includes('ISTIRAHAT') || mapelUpper.includes('SHOLAT') || mapelUpper.includes('UPACARA') || mapelUpper.includes('PULANG');
         return `
           <tr class="${isJeda ? 'row-istirahat' : ''}">
-            ${hari === 'SEMUA' ? `<td><strong>${j.hari}</strong></td>` : ''}
-            <td style="white-space:nowrap;">${j.jam_ke || '-'}</td>
-            <td><strong>${j.mata_pelajaran || '-'}</strong></td>
-            <td>${j.guru_pengampu || '-'}</td>
+            ${hari === 'SEMUA' ? `<td><strong>${escapeHtml(j.hari)}</strong></td>` : ''}
+            <td style="white-space:nowrap;">${escapeHtml(j.jam_ke || '-')}</td>
+            <td><strong>${escapeHtml(j.mata_pelajaran || '-')}</strong></td>
+            <td>${escapeHtml(j.guru_pengampu || '-')}</td>
           </tr>
         `;
       }).join('');
@@ -709,15 +718,13 @@
       tbody.innerHTML = filtered.map((r, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td><strong>${r.mata_pelajaran}</strong></td>
-          <td><strong>${r.nilai_akhir}</strong></td>
-          <td><span class="badge badge-hadir">${r.predikat || '-'}</span></td>
-          <td>${r.catatan || '-'}</td>
+          <td><strong>${escapeHtml(r.mata_pelajaran)}</strong></td>
+          <td><strong>${escapeHtml(r.nilai_akhir)}</strong></td>
+          <td><span class="badge badge-hadir">${escapeHtml(r.predikat || '-')}</span></td>
+          <td>${escapeHtml(r.catatan || '-')}</td>
         </tr>
       `).join('');
     }
-
-
   </script>
 </body>
 </html>

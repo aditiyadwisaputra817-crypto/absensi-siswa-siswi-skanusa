@@ -409,12 +409,21 @@
       return cekTahun && cekBulan && regexHari.test(teks);
     }
 
+    function escapeHtml(teks) {
+      return String(teks ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
     function formatLinkWa(nomor) {
       if (!nomor) return '-';
       let clean = String(nomor).replace(/[^0-9]/g, '');
       if (clean.startsWith('0')) clean = '62' + clean.slice(1);
-      if (!clean) return nomor;
-      return `<a href="https://wa.me/${clean}" target="_blank" class="wa-btn">Chat WA (${nomor})</a>`;
+      if (!clean) return escapeHtml(nomor);
+      return `<a href="https://wa.me/${clean}" target="_blank" rel="noopener noreferrer" class="wa-btn">Chat WA (${escapeHtml(nomor)})</a>`;
     }
 
     document.getElementById('formLoginPortal').addEventListener('submit', async (e) => {
@@ -431,7 +440,8 @@
       const kodeBersih = nisn.replace(/\s+/g, '');
       const { data: daftarSiswa, error } = await db
         .from('siswa')
-        .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali');
+        .select('id, nis, nisn, nama, ttl, kelas, foto_url, nama_wali, wa_wali')
+        .or(`nisn.eq.${kodeBersih},nis.eq.${kodeBersih}`);
 
       btn.disabled = false;
       btn.textContent = 'Buka Data Siswa';
@@ -524,8 +534,8 @@
       document.getElementById('tabelTemanSekelas').innerHTML = listKelas.map((t, idx) => `
         <tr style="${t.id === s.id ? 'background:#f0fdfa; font-weight:600;' : ''}">
           <td>${idx + 1}</td>
-          <td style="font-family:monospace;">${t.nis}</td>
-          <td>${t.nama}</td>
+          <td style="font-family:monospace;">${escapeHtml(t.nis)}</td>
+          <td>${escapeHtml(t.nama)}</td>
         </tr>
       `).join('');
 
